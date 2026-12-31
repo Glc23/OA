@@ -607,16 +607,16 @@ void NightCityRedActivity::render(RenderLock&&) {
       const char* enTitles[]={"Skill checks","Combat and turns","Wounds and healing","Roles and progress"};
       renderer.drawText(textFont,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
       const char* ru[][5]={
-        {"Бросок: 1d10 + ХАР + навык","Сравните итог со сложностью (СЛ)","Итог не ниже СЛ означает успех","Рефери определяет последствия","Удача может изменить результат"},
-        {"В начале боя бросьте инициативу","В ход доступны движение и действие","Движение обычно: СКО × 2 метра","Атака зависит от дистанции и защиты","Укрытие и броня снижают урон"},
-        {"Ранение зависит от оставшихся ПЗ","Тяжёлое: штраф −2 к действиям","Смертельное: −4 и спасброски","Провал спасброска означает смерть","Стабилизация требует медпроверки"},
-        {"Роль даёт особую способность","ХАР описывают базовые возможности","Навыки добавляются к проверкам","Снаряжение влияет на выживание","Награды двигают кампанию вперёд"}
+        {"Проверка = ХАР + навык + 1d10","Сравни результат со сложностью (СЛ)","10: добавь ещё один бросок 1d10","1: вычти ещё один бросок 1d10","УДЧ даёт +1 за каждое очко"},
+        {"Инициатива = РЕФ + 1d10","Ход: перемещение + обычное действие","Перемещение: до СКО × 2 метров","Бег даёт второе перемещение","Атаки зависят от дистанции и защиты"},
+        {"ПЗ определяют состояние ранения","Тяжёлое: −2 ко всем действиям","Смертельное: −4 и спасбросок каждый ход","Провал спасброска означает смерть","Стабилизация: СЛ 10 / 13 / 15"},
+        {"Роль даёт особую ролевую способность","Навык прибавляется к проверке","Снаряжение влияет на возможности","О.Р. развивают навыки и роль","Полный набор правил — в книге"}
       };
       const char* en[][5]={
-        {"Roll: 1d10 + STAT + skill","Compare the total with the DV","Total equal to or above DV succeeds","The referee decides consequences","Luck may modify a result"},
-        {"Roll initiative at combat start","Your turn allows movement and action","Movement is normally MOVE x 2 m","Attacks use range DV or defense","Cover and armor reduce damage"},
-        {"Wound state depends on remaining HP","Seriously wounded: −2 to actions","Mortally wounded: −4 and death saves","Fail a death save and you die","Stabilization needs a medical check"},
-        {"A role grants a special ability","Stats describe basic capabilities","Skills add to relevant checks","Gear affects survival","Rewards advance the campaign"}
+        {"Check = STAT + skill + 1d10","Compare the total against the DV","10: add one extra 1d10 roll","1: subtract one extra 1d10 roll","Each Luck point adds +1"},
+        {"Initiative = REF + 1d10","Turn: movement + one action","Movement: up to MOVE x 2 metres","Run grants a second move","Attacks depend on range and defense"},
+        {"HP determines wound state","Seriously wounded: −2 to actions","Mortally wounded: −4 and death saves","Fail a death save and you die","Stabilization DV: 10 / 13 / 15"},
+        {"A role grants a special ability","Skills add to relevant checks","Gear affects what you can do","Improvement points raise skills/roles","See the rulebook for full rules"}
       };
       for(int i=0;i<5;++i) renderer.drawText(textFont,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
       renderer.drawText(textFont,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
