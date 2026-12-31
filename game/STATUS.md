@@ -16,13 +16,13 @@
 - [x] Host smoke tests and GitHub Actions validation (host tests + X4 Pro firmware build succeeded on commit 1d8aaa0).
 - [x] Wire single-shot assault-rifle combat into the Activity prototype using the rules kernel (still uses temporary fixed character stats and one weapon).
 - [ ] Full character creation, skill allocation, roles and role abilities.
-- [x] Portable alternating-round state machine and host tests for player/enemy action budgets, movement and Run.\n- [ ] Wire the state machine into Activity controls and implement enemy movement/action resolution; melee, autofire and explosives.
+- [x] Portable alternating-round state machine and host tests for player/enemy action budgets, movement and Run.\n- [x] Wire the state machine into Activity controls: player movement, Run, one standard action, end-turn handoff, enemy movement/attack and alternating initiative order.\n- [ ] Replace the prototype fixed enemy attack and fixed weapon/character stats with complete stat-driven resolution; melee, autofire and explosives.
 - [ ] Complete critical-injury effects and treatment.
 - [ ] Netrunning, cyberware, gear, economy and healing.
 - [x] Versioned campaign snapshot codec with checksum, log escaping and corruption rejection.\n- [x] Activity loads/saves character and campaign fields in `/.crosspoint/nightcityred.sav` on entry and after screen actions.\n- [ ] Persist complete combat round, initiative and dice state; add migration/backup handling.
 - [ ] Simulator and 480×800 device interaction verification.
 - [x] Successful X4 Pro firmware build on commit 1d8aaa0; artifact still needs inspection and flashing/device verification.
 
-## Validation and safety
+## Validation and safety\n\nThe latest combat Activity and save-schema changes are committed, but their X4 Pro firmware build and host tests are still pending in GitHub Actions. Earlier successful runs validate only earlier revisions.
 
 The host rules tests can pass independently of the firmware build. A firmware artifact is not considered ready until the workflow confirms the app integration step, the PlatformIO x4pro build succeeds, and the resulting image is inspected. Do not flash an unverified artifact.
