@@ -84,4 +84,29 @@ int main() {
   bool passed=false;
   for(int i=0;i<100 && !dying2.dead;i++) passed=nightcity::deathSave(dice,8,dying2);
   assert(dying2.dead || passed);
+
+  // Full alternating round: movement and one standard action per combatant.
+  nightcity::CombatRound round(5,true);
+  assert(round.phase==nightcity::CombatPhase::PlayerTurn);
+  assert(round.player.movementRemaining==10);
+  assert(round.playerMoveMetres(4));
+  assert(round.playerStandardAction());
+  assert(!round.playerStandardAction());
+  assert(round.finishPlayerTurn());
+  assert(round.phase==nightcity::CombatPhase::EnemyTurn);
+  assert(round.enemyMoveMetres(6));
+  assert(round.enemyStandardAction());
+  assert(!round.enemyStandardAction());
+  assert(round.finishEnemyTurn());
+  assert(round.round==2 && round.phase==nightcity::CombatPhase::PlayerTurn);
+  assert(round.player.movementRemaining==10 && round.player.standardAvailable);
+  nightcity::CombatRound runRound(5,true);
+  assert(runRound.playerMoveMetres(2));
+  assert(runRound.playerRun());
+  assert(runRound.player.movementRemaining==18);
+  assert(!runRound.playerRun());
+  assert(runRound.finishPlayerTurn());
+  assert(runRound.finishEnemyTurn(true));
+  assert(runRound.phase==nightcity::CombatPhase::CombatOver);
+
 }
