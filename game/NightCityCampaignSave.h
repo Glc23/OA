@@ -22,7 +22,7 @@ inline uint32_t saveChecksum(const std::string& value) {
 inline std::string encodeCampaignSave(const CampaignSave& s) {
   char fields[256];
   std::snprintf(fields,sizeof(fields),
-    "NCR1|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|",
+    "NCR1|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|",
     s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
     s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0);
   std::string payload(fields);
@@ -43,7 +43,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   if (marker==std::string::npos || data.size()-marker!=9) return false;
   char* end=nullptr;
   const unsigned long stored=std::strtoul(data.c_str()+marker+1,&end,16);
-  if (!end || *end!='\\0' || stored!=saveChecksum(data.substr(0,marker))) return false;
+  if (!end || *end!='\0' || stored!=saveChecksum(data.substr(0,marker))) return false;
   std::vector<std::string> fields;
   size_t start=0;
   while (start<=marker) {
@@ -56,7 +56,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   int v[14]={};
   for (size_t i=0;i<14;++i) {
     char* p=nullptr; const long n=std::strtol(fields[i+1].c_str(),&p,10);
-    if (!p || *p!='\\0' || n < -1000000 || n > 1000000) return false;
+    if (!p || *p!='\0' || n < -1000000 || n > 1000000) return false;
     v[i]=static_cast<int>(n);
   }
   if (v[0]<0 || v[0]>6 || v[2]<-1000 || v[2]>1000 || v[12]<0 || v[12]>1 || v[13]<0 || v[13]>1) return false;
