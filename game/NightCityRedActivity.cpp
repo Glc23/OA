@@ -35,8 +35,8 @@ void NightCityRedActivity::beginCombat() {
   combatRound_.enemy.movementRemaining=enemyStats_.move*2;
   screen_ = Screen::Combat;
   char line[96];
-  std::snprintf(line, sizeof(line), "Инициатива: ты %d, враг %d. %s ходит первым.",
-                playerInitiative_, enemyInitiative_, playerActsFirst_ ? "Ты" : "Враг");
+  std::snprintf(line, sizeof(line), "Initiative: you %d, enemy %d. %s goes first.",
+                playerInitiative_, enemyInitiative_, playerActsFirst_ ? "You" : "Enemy");
   append(line);
   if (!playerActsFirst_) enemyTurn();
 }
@@ -47,24 +47,24 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Role:
       role_ = row;
       screen_ = Screen::Briefing;
-      append("Контракт: вернуть похищенный чип из склада «Тигров».");
+      append("Contract: recover the stolen chip from the Tiger Claws warehouse.");
       break;
     case Screen::Briefing:
       screen_ = Screen::Choice; break;
     case Screen::Choice:
       if (row == 0) {
         const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,nightcity::SkillId::Stealth,15);
-        char b[112]; std::snprintf(b,sizeof(b),"Скрытность: D10 %d + DEX %d + навык %d = %d / СЛ 15.",
+        char b[112]; std::snprintf(b,sizeof(b),"Stealth: D10 %d + DEX %d + skill %d = %d / DV 15.",
           check.die,playerStats_.dex,playerSkills_.stealth,check.total); append(b);
-        if (check.success) { clue_++; eddies_ += 40; append("Успех: найден служебный вход, +40 эдди."); }
-        else { alarm_ = true; hp_ -= 4; append("Провал: тревога, получено 4 урона."); }
+        if (check.success) { clue_++; eddies_ += 40; append("Success: service entrance found, +40 eddies."); }
+        else { alarm_ = true; hp_ -= 4; append("Failure: alarm raised, took 4 damage."); }
         beginCombat();
       } else if (row == 1) {
         eddies_ -= 30; ammo_--; enemyHp_ -= 8; alarm_ = true;
-        append("Подкуп охранника провалился; началась перестрелка.");
+        append("Bribe failed; firefight started.");
         beginCombat();
       } else {
-        clue_++; append("Ты изучил терминал: найден код доступа."); beginCombat();
+        clue_++; append("You searched the terminal: access code found."); beginCombat();
       }
       break;
     case Screen::Combat: {
@@ -73,17 +73,17 @@ void NightCityRedActivity::choose(int row) {
         if (metres > 0 && combatRound_.playerMoveMetres(metres)) {
           const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
           const int recurring=nightcity::applyFootMovementInjuryDamage(hp_,effects,metres);
-          append(recurring>0?"Травма после движения: получено 5 прямого урона HP.":"Перемещение: использован доступный запас MOVE.");
+          append(recurring>0?"Movement injury: took 5 direct HP damage.":"Move: available movement used.");
         }
-        else append("Очки перемещения закончились.");
+        else append("No movement remaining.");
       } else if (row == 1) {
-        if (combatRound_.playerRun()) append("Бег: стандартное действие потрачено, +MOVE x 2 м.");
-        else append("Для бега нужны доступное стандартное действие и корректный ход.");
+        if (combatRound_.playerRun()) append("Run: standard action spent, +MOVE x 2 m.");
+        else append("Run requires an available standard action on your turn.");
       } else if (row == 2) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
-        if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Нельзя стрелять: травма руки или кисти."); break; }
-        if (ammo_ <= 0) { append("Нет патронов: выбери перезарядку."); break; }
-        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
+        if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Cannot shoot: arm or hand injury."); break; }
+        if (ammo_ <= 0) { append("Out of ammo: reload."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
         --ammo_;
         nightcity::Combatant target;
         target.hp = enemyHp_; target.maxHp = 18; target.armorSp = enemyArmor_;
@@ -94,11 +94,11 @@ void NightCityRedActivity::choose(int row) {
             -nightcity::deriveCriticalInjuryEffects(playerInjuries_).rangedVisionPenalty);
         char detail[112];
         if (!shot.hit) {
-          std::snprintf(detail, sizeof(detail), "Выстрел: %d против СЛ %d — промах.", shot.attackRoll, shot.dv);
+          std::snprintf(detail, sizeof(detail), "Shot: %d vs DV %d - miss.", shot.attackRoll, shot.dv);
           append(detail);
         } else {
           enemyHp_ = target.hp; enemyArmor_ = target.armorSp;
-          std::snprintf(detail, sizeof(detail), "Попадание: %d; урон %d; ОС врага %d.",
+          std::snprintf(detail, sizeof(detail), "Hit: %d; damage %d; enemy SP %d.",
                         shot.attackRoll, shot.applied.hpDamage, enemyArmor_);
           append(detail);
           if (shot.damage.critical) {
@@ -106,30 +106,30 @@ void NightCityRedActivity::choose(int row) {
             nightcity::recordCriticalInjury(target, enemyInjuries_, false, injury.total);
             enemyDeathSavePenalty_=target.deathSavePenalty;
             enemyHp_ = target.hp;
-            std::snprintf(detail, sizeof(detail), "Критическая травма: %s (%d).",
+            std::snprintf(detail, sizeof(detail), "Critical injury: %s (%d).",
                           nightcity::criticalInjuryName(false, injury.total), injury.total);
             append(detail);
           }
         }
         checkCombatEnd();
       } else if (row == 3) {
-        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
-        if (clue_ > 0) { enemyHp_ -= 5; append("Использован код/улика: враг дезориентирован."); }
-        else { append("Ты занял укрытие: тактическое действие выполнено."); }
+        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        if (clue_ > 0) { enemyHp_ -= 5; append("Code/clue used: enemy is disoriented."); }
+        else { append("You take cover: tactical action complete."); }
         checkCombatEnd();
       } else if (row == 4) {
-        if (medkits_ <= 0) { append("Аптечек нет."); break; }
-        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
-        --medkits_; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP.");
+        if (medkits_ <= 0) { append("No medkits."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        --medkits_; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Medkit: +8 HP.");
       } else if (row == 5) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
-        if(injuryEffects.handDisabled) { append("Нельзя перезарядить оружие: кисть выведена из строя."); break; }
-        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
-        ammo_ = 8; append("Перезарядка: магазин заполнен.");
+        if(injuryEffects.handDisabled) { append("Cannot reload: hand is disabled."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        ammo_ = 8; append("Reloaded: magazine full.");
       } else if (row == 6) {
         finishPlayerTurn();
       } else if (row == 7) {
-        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
         nightcity::Combatant patient;
         patient.hp=hp_; patient.maxHp=30; patient.armorSp=armor_;
         patient.baseDeathSavePenalty=playerInjuries_.deathSavePenalty;
@@ -144,10 +144,10 @@ void NightCityRedActivity::choose(int row) {
             const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
             if(nightcity::stabilizePatient(patient,playerInjuries_,med[i],check.total)) {
               hp_=patient.hp; playerDeathSavePenalty_=patient.deathSavePenalty;
-              append("Стабилизация успешна: персонаж выведен из смертельного состояния с 1 HP."); success=true;
+              append("Stabilization successful: character restored from mortal state at 1 HP."); success=true;
             }
           }
-          if(!success) append(attempted?"Стабилизация не удалась: проверка не достигла СЛ.":"Нет навыка First Aid или Paramedic для стабилизации.");
+          if(!success) append(attempted?"Stabilization failed: check did not meet DV.":"First Aid or Paramedic skill required for stabilization.");
         } else {
           bool treated=false;
           const nightcity::MedicalSkill med[]={nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Surgery,nightcity::MedicalSkill::FirstAid};
@@ -166,15 +166,15 @@ void NightCityRedActivity::choose(int row) {
                 const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
                 if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,med[i],check.total,quick[i])) {
                   if(deathPenaltyInjury && playerDeathSavePenalty_>0) --playerDeathSavePenalty_;
-                  char line[128]; std::snprintf(line,sizeof(line),"Лечение: %s устранена, результат %d / СЛ %d.",
+                  char line[128]; std::snprintf(line,sizeof(line),"Treatment: %s cleared, result %d / DV %d.",
                     nightcity::criticalInjuryName(head!=0,roll),check.total,dv); append(line); treated=true;
                 } else {
-                  char line[96]; std::snprintf(line,sizeof(line),"Лечение не удалось: %d / СЛ %d.",check.total,dv); append(line); treated=true;
+                  char line[96]; std::snprintf(line,sizeof(line),"Treatment failed: %d / DV %d.",check.total,dv); append(line); treated=true;
                 }
               }
             }
           }
-          if(!treated) append("Нет подходящей травмы или медицинского навыка для лечения.");
+          if(!treated) append("No treatable injury or required medical skill.");
         }
             } else {
         screen_ = Screen::Log;
@@ -195,8 +195,8 @@ void NightCityRedActivity::choose(int row) {
 void NightCityRedActivity::checkCombatEnd() {
   if (!playerDead_ && enemyHp_ > 0) return;
   finished_ = enemyHp_ <= 0 && !playerDead_;
-  if (finished_) { eddies_ += 180; rep_++; append("Контракт выполнен: +180 эдди, репутация +1."); }
-  else append("Контракт сорван. Нужна другая тактика.");
+  if (finished_) { eddies_ += 180; rep_++; append("Contract complete: +180 eddies, +1 reputation."); }
+  else append("Contract failed. Try another approach.");
   screen_ = Screen::Result;
 }
 void NightCityRedActivity::enemyTurn() {
@@ -218,12 +218,12 @@ void NightCityRedActivity::enemyTurn() {
     playerDeathSavePenalty_=player.deathSavePenalty; playerDead_=player.dead;
     char line[128];
     if(!incoming.hit) {
-      std::snprintf(line,sizeof(line),"Противник промахнулся: атака %d, защита/СЛ %d.",
+      std::snprintf(line,sizeof(line),"Enemy missed: attack %d, defense/DV %d.",
                     incoming.attackRoll,mayDodge?incoming.defenderRoll:incoming.dv);
       append(line);
     } else {
       std::snprintf(line,sizeof(line),
-        "Противник попал: атака %d, урон %d HP, ОС %d.",
+        "Enemy hit: attack %d, damage %d HP, SP %d.",
         incoming.attackRoll,incoming.applied.hpDamage,armor_);
       append(line);
     }
@@ -234,7 +234,7 @@ void NightCityRedActivity::enemyTurn() {
       // not again on every later turn merely because the injury remains.
       if(injury.total==10) pendingNoActionNextTurn_=true;
       playerDeathSavePenalty_=player.deathSavePenalty;
-      std::snprintf(line,sizeof(line),"Критическая травма тела: %s (%d).",
+      std::snprintf(line,sizeof(line),"Critical body injury: %s (%d).",
                     nightcity::criticalInjuryName(false,injury.total),injury.total);
       append(line);
     }
@@ -242,8 +242,8 @@ void NightCityRedActivity::enemyTurn() {
   const bool over = playerDead_ || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
   if(screen_==Screen::Combat && combatRound_.phase==nightcity::CombatPhase::PlayerTurn) {
-    if(pendingNoActionNextTurn_) { combatRound_.player.standardAvailable=false; pendingNoActionNextTurn_=false; append("Травма позвоночника: стандартное действие недоступно в этом ходу."); }
-    if(pendingNoMoveNextTurn_) { combatRound_.player.movementRemaining=0; pendingNoMoveNextTurn_=false; append("Травма уха: перемещение недоступно в этом ходу."); }
+    if(pendingNoActionNextTurn_) { combatRound_.player.standardAvailable=false; pendingNoActionNextTurn_=false; append("Spinal injury: standard action unavailable this turn."); }
+    if(pendingNoMoveNextTurn_) { combatRound_.player.movementRemaining=0; pendingNoMoveNextTurn_=false; append("Ear injury: movement unavailable this turn."); }
     const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
     combatRound_.player.moveStat=nightcity::effectiveMove(playerStats_.move,hp_,30,effects);
     combatRound_.player.movementRemaining=std::min(combatRound_.player.movementRemaining,
@@ -255,8 +255,8 @@ void NightCityRedActivity::enemyTurn() {
     const bool survived=nightcity::deathSave(dice_,playerStats_.body,dying);
     playerDeathSavePenalty_=dying.deathSavePenalty; playerDead_=dying.dead;
     char deathLine[96];
-    std::snprintf(deathLine,sizeof(deathLine),"Спасбросок BODY %d: %s, штраф %d.",
-      playerStats_.body,survived?"выжил":"провален",playerDeathSavePenalty_);
+    std::snprintf(deathLine,sizeof(deathLine),"BODY death save %d: %s, penalty %d.",
+      playerStats_.body,survived?"survived":"failed",playerDeathSavePenalty_);
     append(deathLine);
   }
   checkCombatEnd();
@@ -392,56 +392,56 @@ void NightCityRedActivity::render(RenderLock&&) {
   const int w = renderer.getScreenWidth();
   renderer.fillRect(0, 0, w, 62, true);
   renderer.drawText(toybox::kDisplayFontId, 16, 18, "NIGHT CITY RED", false);
-  renderer.drawText(toybox::kUiFontId, 14, 78, "НОЧНОЙ КОНТРАКТ", true);
+  renderer.drawText(toybox::kUiFontId, 14, 78, "NIGHT CITY CONTRACT", true);
   char stats[128];
-  std::snprintf(stats, sizeof(stats), "HP %d  БРОНЯ %d  ПАТРОНЫ %d", hp_, armor_, ammo_);
+  std::snprintf(stats, sizeof(stats), "HP %d  ARMOR %d  AMMO %d", hp_, armor_, ammo_);
   renderer.drawText(toybox::kUiFontId, 14, 112, stats, true);
-  std::snprintf(stats, sizeof(stats), "ЭДДИ %d  АПТЕЧКИ %d  РЕП %d", eddies_, medkits_, rep_);
+  std::snprintf(stats, sizeof(stats), "EDDIES %d  MEDKITS %d  REP %d", eddies_, medkits_, rep_);
   renderer.drawText(toybox::kUiFontId, 14, 140, stats, true);
-  const char* lines[4] = {"Продолжить / выбрать", "Нажми нужную область экрана", "Журнал событий", "Назад"};
+  const char* lines[4] = {"Continue / select", "Tap the required screen area", "Event log", "Back"};
   switch (screen_) {
     case Screen::Intro:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "Найт-Сити, 2077. Дождь смывает следы.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 245, "Тебе предлагают опасный контракт.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 315, "КОСНИСЬ ЭКРАНА, ЧТОБЫ НАЧАТЬ", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 205, "NIGHT CITY, 2077. Rain washes away the evidence.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 245, "You are offered a dangerous contract.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 315, "TAP THE SCREEN TO START", true); break;
     case Screen::Role:
-      renderer.drawText(toybox::kUiFontId, 14, 195, "ВЫБЕРИ РОЛЬ (касание строки)", true);
-      renderer.drawText(toybox::kUiFontId, 24, 245, "SOLO — боец", true);
-      renderer.drawText(toybox::kUiFontId, 24, 300, "NETRUNNER — взлом", true);
-      renderer.drawText(toybox::kUiFontId, 24, 355, "TECH — техника", true);
-      renderer.drawText(toybox::kUiFontId, 24, 410, "MEDTECH — лечение", true);
-      renderer.drawText(toybox::kUiFontId, 24, 465, "FIXER — связи", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 195, "CHOOSE YOUR ROLE (TAP A LINE)", true);
+      renderer.drawText(toybox::kUiFontId, 24, 245, "SOLO - combat specialist", true);
+      renderer.drawText(toybox::kUiFontId, 24, 300, "NETRUNNER - hacker", true);
+      renderer.drawText(toybox::kUiFontId, 24, 355, "TECH - engineer", true);
+      renderer.drawText(toybox::kUiFontId, 24, 410, "MEDTECH - medic", true);
+      renderer.drawText(toybox::kUiFontId, 24, 465, "FIXER - connections", true); break;
     case Screen::Briefing:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "ЦЕЛЬ: вернуть украденный чип.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 250, "Склад охраняется бандой «Тигры».", true);
-      renderer.drawText(toybox::kUiFontId, 14, 310, "КОСНИСЬ ДЛЯ ВЫБОРА ПОДХОДА", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 205, "OBJECTIVE: recover the stolen chip.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 250, "The warehouse is guarded by the Tiger Claws.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 310, "TAP TO CHOOSE YOUR APPROACH", true); break;
     case Screen::Choice:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "1. Пробраться скрытно (D10)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "2. Подкупить охрану (30 эдди)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 345, "3. Взломать терминал", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 205, "1. Sneak in (D10)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "2. Bribe the guards (30 eddies)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 345, "3. Hack the terminal", true); break;
     case Screen::Combat:
-      std::snprintf(stats, sizeof(stats), "ВРАГ: %d HP  ТРЕВОГА: %s", enemyHp_, alarm_ ? "ДА" : "НЕТ");
+      std::snprintf(stats, sizeof(stats), "ENEMY: %d HP  ALARM: %s", enemyHp_, alarm_ ? "YES" : "NO");
       renderer.drawText(toybox::kUiFontId, 14, 190, stats, true);
-      std::snprintf(stats, sizeof(stats), "РАУНД %d | ИНИЦ. %d/%d", combatRound_.round, playerInitiative_, enemyInitiative_);
+      std::snprintf(stats, sizeof(stats), "ROUND %d | INIT %d/%d", combatRound_.round, playerInitiative_, enemyInitiative_);
       renderer.drawText(toybox::kUiFontId, 14, 215, stats, true);
-      std::snprintf(stats, sizeof(stats), "ДВИЖ. %d м | ДЕЙСТВИЕ %s",
+      std::snprintf(stats, sizeof(stats), "MOVE %d m | ACTION %s",
                     combatRound_.player.movementRemaining,
-                    combatRound_.player.standardAvailable ? "ЕСТЬ" : "ПОТРАЧЕНО");
+                    combatRound_.player.standardAvailable ? "READY" : "USED");
       renderer.drawText(toybox::kUiFontId, 14, 240, stats, true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Перемещение (MOVE x 2)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 320, "2. Бег (MOVE x 2)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 365, "3. Выстрел из автомата", true);
-      renderer.drawText(toybox::kUiFontId, 14, 410, "4. Тактика / использовать улику", true);
-      renderer.drawText(toybox::kUiFontId, 14, 455, "5. Использовать аптечку", true);
-      renderer.drawText(toybox::kUiFontId, 14, 500, "6. Перезарядить оружие", true);
-      renderer.drawText(toybox::kUiFontId, 14, 545, "7. Завершить ход", true);
-      renderer.drawText(toybox::kUiFontId, 14, 590, "8. Первая помощь (лечение травмы)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 635, "9. Журнал событий", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Move (MOVE x 2)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 320, "2. Run (MOVE x 2)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 365, "3. Fire assault rifle", true);
+      renderer.drawText(toybox::kUiFontId, 14, 410, "4. Tactics / use clue", true);
+      renderer.drawText(toybox::kUiFontId, 14, 455, "5. Use medkit", true);
+      renderer.drawText(toybox::kUiFontId, 14, 500, "6. Reload weapon", true);
+      renderer.drawText(toybox::kUiFontId, 14, 545, "7. End turn", true);
+      renderer.drawText(toybox::kUiFontId, 14, 590, "8. First aid (treat injury)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 635, "9. Event log", true); break;
     case Screen::Result:
-      renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "КОНТРАКТ ВЫПОЛНЕН" : "КОНТРАКТ ПРОВАЛЕН", true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "Коснись экрана для новой попытки.", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "CONTRACT COMPLETE" : "CONTRACT FAILED", true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "Tap the screen to try again.", true); break;
     case Screen::Log:
-      renderer.drawText(toybox::kUiFontId, 14, 195, "ЖУРНАЛ (касание возвращает в бой)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 195, "LOG (TAP TO RETURN TO COMBAT)", true);
       renderer.drawText(toybox::kUiFontId, 14, 245, log_.c_str(), true); break;
   }
   renderer.drawRect(8, 670, w - 16, 100, true);
