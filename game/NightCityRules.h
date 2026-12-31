@@ -198,10 +198,12 @@ struct ActionBudget {
   int movementRemaining=0;
   bool standardAvailable=true;
   bool runUsed=false;
+  bool movementStarted=false;
   explicit ActionBudget(int move=5) : moveStat(std::max(0,move)), movementRemaining(std::max(0,move)*2) {}
   bool move(int metres) {
     if(metres<0 || metres>movementRemaining) return false;
     movementRemaining-=metres;
+    movementStarted=true;
     return true;
   }
   bool standard() {
@@ -210,12 +212,12 @@ struct ActionBudget {
     return true;
   }
   bool run() {
-    if(runUsed || !standard()) return false;
+    if(runUsed || !movementStarted || !standard()) return false;
     runUsed=true;
     movementRemaining+=moveStat*2;
     return true;
   }
-  void reset() { movementRemaining=moveStat*2; standardAvailable=true; runUsed=false; }
+  void reset() { movementRemaining=moveStat*2; standardAvailable=true; runUsed=false; movementStarted=false; }
 };
 struct CombatRound {
   CombatPhase phase=CombatPhase::PlayerTurn;
