@@ -97,9 +97,12 @@ int main() {
   ranks.handgun=10; assert(ranks.valid());
   ranks.firstAid=11; assert(!ranks.valid());
   ranks.firstAid=0; ranks.evasion=-1; assert(!ranks.valid());
-  ranks.evasion=2; ranks.stealth=4; ranks.shoulderArms=6;
+  ranks.evasion=2; ranks.stealth=4; ranks.shoulderArms=6; ranks.autofire=5;
   nightcity::CharacterStats skillStats{5,8,6,5,6,5,5,5,5,5};
   assert(nightcity::skillRank(ranks,nightcity::SkillId::Stealth)==4);
+  assert(nightcity::skillRank(ranks,nightcity::SkillId::Autofire)==5);
+  assert(nightcity::autofireDv(nightcity::Weapon::AssaultRifle,nightcity::Range::R13_25)==17);
+  assert(nightcity::autofireDv(nightcity::Weapon::Pistol,nightcity::Range::R13_25)==-1);
   assert(nightcity::skillBaseStat(skillStats,nightcity::SkillId::Stealth)==6);
   assert(nightcity::skillBaseStat(skillStats,nightcity::SkillId::ShoulderArms)==8);
   nightcity::Dice skillDice{0xABC123u};
@@ -113,15 +116,26 @@ int main() {
   assert(wounded.baseDeathSavePenalty==1);
   nightcity::Dice attackDice{54321};
   nightcity::Combatant meleeTarget;
-  const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,5,2,meleeTarget,2);
+  const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,2,meleeTarget,2);
   assert(melee.attackTotal>=13 && melee.hits<=1);
+  nightcity::Combatant brawlTarget;
+  const auto brawl=nightcity::resolveBrawlingAttack(attackDice,6,4,5,2,7,brawlTarget);
+  assert(brawl.attackTotal>=11 && brawl.hits<=1);
+  nightcity::Combatant meleeArmor;
+  meleeArmor.armorSp=11;
+  const auto meleeDamage=nightcity::applyMeleeDamage(meleeArmor,7,true);
+  assert(meleeDamage.hpDamage==1 && meleeArmor.armorSp==10);
+  nightcity::Combatant brawlArmor;
+  brawlArmor.armorSp=11;
+  const auto brawlDamage=nightcity::applyMeleeDamage(brawlArmor,7,false);
+  assert(brawlDamage.hpDamage==0 && brawlArmor.armorSp==11);
   nightcity::Combatant blastTarget;
   const auto blast=nightcity::resolveExplosiveAttack(attackDice,6,true,blastTarget);
   assert(blast.hit && blast.hits==1 && blast.damage>=6 && blast.damage<=36);
-  const bool suppress=nightcity::resolveSuppressiveFire(attackDice,6,6,5);
+  const bool suppress=nightcity::resolveSuppressiveFire(attackDice,6,6,5,4);
   (void)suppress;
-  const auto autoFire=nightcity::resolveAutofire(attackDice,6,6,17,4,blastTarget);
-  assert(autoFire.hits==0 || (autoFire.hits==4 && autoFire.damage>=8 && autoFire.damage<=48));
+  const auto autoFire=nightcity::resolveAutofire(attackDice,8,6,17,4,blastTarget);
+  assert(!autoFire.hit || (autoFire.hits>=1 && autoFire.hits<=4 && autoFire.damage>=2 && autoFire.damage<=48));
 
   // Full alternating round: movement and one standard action per combatant.
   nightcity::CombatRound round(5,true);
