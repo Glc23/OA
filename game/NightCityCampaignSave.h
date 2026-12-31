@@ -65,6 +65,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(next==std::string::npos||next>checksumAt) next=checksumAt;
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
+  std::fprintf(stderr,"NCR3 fields=%zu checksumAt=%zu\\n",f.size(),checksumAt);
   // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
   if(f.size()==54) f.push_back("");
   if(f.size()!=55 || f[0]!="NCR3") return false;
