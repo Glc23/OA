@@ -68,7 +68,7 @@ void NightCityRedActivity::choose(int row) {
       if (row == 0) {
         const int metres = combatRound_.player.movementRemaining;
         if (metres > 0 && combatRound_.playerMoveMetres(metres))
-          append("Перемещение: потрачено 5 м или остаток движения.");
+          append("Перемещение: использован доступный запас MOVE.");
         else append("Очки перемещения закончились.");
       } else if (row == 1) {
         if (combatRound_.playerRun()) append("Бег: стандартное действие потрачено, +MOVE x 2 м.");
@@ -333,7 +333,7 @@ void NightCityRedActivity::render(RenderLock&&) {
                     combatRound_.player.movementRemaining,
                     combatRound_.player.standardAvailable ? "ЕСТЬ" : "ПОТРАЧЕНО");
       renderer.drawText(toybox::kUiFontId, 14, 240, stats, true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Переместиться на 5 м", true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Перемещение (MOVE x 2)", true);
       renderer.drawText(toybox::kUiFontId, 14, 320, "2. Бег (MOVE x 2)", true);
       renderer.drawText(toybox::kUiFontId, 14, 365, "3. Выстрел из автомата", true);
       renderer.drawText(toybox::kUiFontId, 14, 410, "4. Тактика / использовать улику", true);
