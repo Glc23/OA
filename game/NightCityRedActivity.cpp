@@ -91,7 +91,8 @@ void NightCityRedActivity::choose(int row) {
           append(detail);
           if (shot.damage.critical) {
             const auto injury = nightcity::rollCriticalInjury(dice_);
-            nightcity::recordCriticalInjury(target, false, injury.total);
+            nightcity::recordCriticalInjury(target, enemyInjuries_, false, injury.total);
+            enemyDeathSavePenalty_=target.deathSavePenalty;
             enemyHp_ = target.hp;
             std::snprintf(detail, sizeof(detail), "Критическая травма: %s (%d).",
                           nightcity::criticalInjuryName(false, injury.total), injury.total);
@@ -210,7 +211,9 @@ void NightCityRedActivity::saveCampaign() {
   const std::string encoded=nightcity::encodeCampaignSave(state);
   Storage.ensureDirectoryExists("/.crosspoint");
   const String previous=Storage.readFile("/.crosspoint/nightcityred.sav");
-  if(previous.length()>0)
+  nightcity::CampaignSave verifiedPrevious;
+  if(previous.length()>0 &&
+     nightcity::decodeCampaignSave(std::string(previous.c_str(),previous.length()),verifiedPrevious))
     Storage.writeFile("/.crosspoint/nightcityred.bak",previous);
   Storage.writeFile("/.crosspoint/nightcityred.sav", String(encoded.c_str()));
 }
