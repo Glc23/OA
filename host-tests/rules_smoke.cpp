@@ -139,6 +139,15 @@ int main() {
   assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,5)==5);
   assert(movingWounded.hp==15);
 
+  // Next-turn restrictions are persisted in NCR6 while legacy saves default them off.
+  nightcity::CampaignSave restrictionSave;
+  restrictionSave.pendingNoActionNextTurn=true;
+  restrictionSave.pendingNoMoveNextTurn=true;
+  const std::string restrictionEncoded=nightcity::encodeCampaignSave(restrictionSave);
+  nightcity::CampaignSave restrictionDecoded;
+  assert(nightcity::decodeCampaignSave(restrictionEncoded,restrictionDecoded));
+  assert(restrictionDecoded.pendingNoActionNextTurn && restrictionDecoded.pendingNoMoveNextTurn);
+
   // Treatment DVs follow the critical injury table; successful permanent quick
   // fixes remove only injuries explicitly eligible for that treatment.
   nightcity::InjuryState medical;
