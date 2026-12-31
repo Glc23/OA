@@ -11,15 +11,23 @@
 - Backup recovery checks the primary save first, then falls back to a validated backup copy. A previous primary is copied to backup only when its checksum validates.
 - Host tests cover rules, stat validation, injury state, NCR3 round-trip, checksum rejection and backup selection.
 
+## UI and campaign flow update
+
+- Added a campaign front menu with New Game, Continue, Player Card, Save Game and Load Game.
+- Added a player card showing role, HP, armor, ammo, medkits, eddies, reputation, all ten attributes, key skill ranks, injury masks and death-save penalty.
+- The front menu is shown on app launch; the saved gameplay screen is retained separately so Continue and Load can resume the campaign.
+- Reworked the 480x800 screen layout with shorter labels, dedicated vertical spacing and bounded event-log line rendering to avoid the previous right-edge overflow and footer collision.
+- Manual save uses the existing checksum-validated campaign save and backup mechanism.
+
 ## Remaining work — do not call this a complete Cyberpunk RED implementation
 
-- Full character creation and player-facing editable character sheet; complete skill ranks and role abilities.
+- Full character creation and player-facing editing of attributes/skills; the current player card is a read-only summary and role abilities are not implemented.
 - Full critical-injury effects, duration, treatment, stabilization and healing. Current injury masks do not model every mechanical effect; the critical-injury tables still need verification against the supplied rulebook.
 - Exact rules audit and complete UI integration for melee, autofire, suppressive fire, grenades/explosives, range modifiers, armor ablation edge cases and weapon catalogue.
 - Enemy death saves and full NPC action/decision logic; currently enemy AI is a simple scripted turn.
 - Netrunning, cyberware, gear, inventory, economy, role progression and campaign advancement.
 - Atomic filesystem writes, migration from older save schemas, and physical device validation. Backup recovery is implemented, but two-file writes are not atomic.
-- Physical button mapping and on-device 480x800 rendering/interaction have not been verified.
+- Physical button mapping and on-device 480x800 rendering/interaction have not been verified. The revised layout still requires a firmware build and device smoke test.
 
 ## Validation
 
