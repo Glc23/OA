@@ -28,7 +28,9 @@ void NightCityRedActivity::beginCombat() {
   enemyInitiative_ = order.firstIsA ? order.second : order.first;
   playerActsFirst_ = order.firstIsA;
   initiativeRolled_ = true;
-  combatRound_ = nightcity::CombatRound(5, playerActsFirst_);
+  combatRound_ = nightcity::CombatRound(playerStats_.move, playerActsFirst_);
+  combatRound_.enemy.moveStat=enemyStats_.move;
+  combatRound_.enemy.movementRemaining=enemyStats_.move*2;
   screen_ = Screen::Combat;
   char line[96];
   std::snprintf(line, sizeof(line), "Инициатива: ты %d, враг %d. %s ходит первым.",
@@ -64,7 +66,7 @@ void NightCityRedActivity::choose(int row) {
       break;
     case Screen::Combat: {
       if (row == 0) {
-        const int metres = std::min(5, combatRound_.player.movementRemaining);
+        const int metres = combatRound_.player.movementRemaining;
         if (metres > 0 && combatRound_.playerMoveMetres(metres))
           append("Перемещение: потрачено 5 м или остаток движения.");
         else append("Очки перемещения закончились.");
@@ -139,7 +141,7 @@ void NightCityRedActivity::checkCombatEnd() {
 }
 void NightCityRedActivity::enemyTurn() {
   if (screen_ != Screen::Combat || combatRound_.phase != nightcity::CombatPhase::EnemyTurn) return;
-  combatRound_.enemyMoveMetres(2);
+  combatRound_.enemyMoveMetres(combatRound_.enemy.movementRemaining);
   if (enemyHp_ > 0 && combatRound_.enemyStandardAction()) {
     nightcity::Combatant player;
     player.hp=hp_; player.maxHp=30; player.armorSp=armor_;
@@ -229,7 +231,8 @@ bool NightCityRedActivity::loadCampaign() {
   medkits_=state.medkits; alarm_=state.alarm; finished_=state.finished; log_=state.log;
   playerInitiative_=state.playerInitiative; enemyInitiative_=state.enemyInitiative;
   playerActsFirst_=state.playerActsFirst; initiativeRolled_=screen_==Screen::Combat;
-  combatRound_=nightcity::CombatRound(5,playerActsFirst_);
+  combatRound_=nightcity::CombatRound(playerStats_.move,playerActsFirst_);
+  combatRound_.enemy.moveStat=enemyStats_.move;
   combatRound_.round=state.combatRound;
   combatRound_.phase=static_cast<nightcity::CombatPhase>(state.combatPhase);
   combatRound_.player.movementRemaining=state.playerMoveRemaining;
