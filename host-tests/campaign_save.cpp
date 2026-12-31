@@ -22,8 +22,8 @@ static std::string makeLegacy(const nightcity::CampaignSave& source,int version)
   std::string payload=version==3?"NCR3":"NCR4";
   for(int i=1;i<=53;++i) payload+="|"+fields[i];
   if(version==4) {
-    for(int i : {0,1,3,4,5,6,7,8,9}) payload+="|"+fields[54+i];
-    for(int i : {0,1,3,4,5,6,7,8,9}) payload+="|"+fields[65+i];
+    for(int i : {0,1,3,4,5,6,7,8,9,10}) payload+="|"+fields[54+i];
+    for(int i : {0,1,3,4,5,6,7,8,9,10}) payload+="|"+fields[65+i];
   }
   payload+="|";
   char sum[16]; std::snprintf(sum,sizeof(sum),"|%08x",legacyChecksum(payload.c_str()));
