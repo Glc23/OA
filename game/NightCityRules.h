@@ -432,6 +432,58 @@ inline int applyInjuryActionPenalty(int total,const CriticalInjuryEffects& e) {
   return total-e.actionPenalty;
 }
 
+
+enum class MedicalSkill : uint8_t { FirstAid, Paramedic, Surgery };
+inline int injuryQuickFixDv(bool head,int roll,MedicalSkill skill) {
+  if(roll<2||roll>12) return -1;
+  if(head) {
+    if((roll==5||roll==7) && (skill==MedicalSkill::FirstAid||skill==MedicalSkill::Paramedic)) return 13;
+    if(roll==4 && skill==MedicalSkill::Paramedic) return 15;
+    if((roll==6||roll==8||roll==10) && skill==MedicalSkill::Paramedic) return 13;
+    if(roll==9 && skill==MedicalSkill::Paramedic) return 15;
+  } else {
+    if((roll==7||roll==9) && (skill==MedicalSkill::FirstAid||skill==MedicalSkill::Paramedic)) return 13;
+    if(roll==4 && skill==MedicalSkill::Paramedic) return 15;
+    if((roll==5||roll==6||roll==8||roll==11) && skill==MedicalSkill::Paramedic) return (roll==5||roll==6||roll==8)?13:13;
+    if(roll==10 && skill==MedicalSkill::Paramedic) return 15;
+  }
+  return -1;
+}
+inline int injuryTreatmentDv(bool head,int roll,MedicalSkill skill) {
+  if(roll<2||roll>12) return -1;
+  if(head) {
+    if((roll==2||roll==3||roll==11||roll==12) && skill==MedicalSkill::Surgery) return roll==12?17:(roll==11?15:17);
+    if(roll==4 && skill==MedicalSkill::Surgery) return 13;
+    if(roll==6 && (skill==MedicalSkill::Paramedic||skill==MedicalSkill::Surgery)) return 13;
+    if(roll==8 && (skill==MedicalSkill::Paramedic||skill==MedicalSkill::Surgery)) return 13;
+    if(roll==9 && (skill==MedicalSkill::Paramedic||skill==MedicalSkill::Surgery)) return 15;
+    if(roll==10 && skill==MedicalSkill::Surgery) return 13;
+  } else {
+    if((roll==2||roll==3||roll==12) && skill==MedicalSkill::Surgery) return 17;
+    if(roll==4 && skill==MedicalSkill::Surgery) return 15;
+    if((roll==5||roll==6) && skill==MedicalSkill::Paramedic) return 15;
+    if((roll==5||roll==6||roll==8) && skill==MedicalSkill::Surgery) return 13;
+    if(roll==10 && skill==MedicalSkill::Surgery) return 15;
+    if(roll==11 && skill==MedicalSkill::Surgery) return 15;
+  }
+  return -1;
+}
+inline bool treatCriticalInjury(InjuryState& state,bool head,int roll,
+                                MedicalSkill skill,int checkTotal,bool quickFix=false) {
+  const int dv=quickFix?injuryQuickFixDv(head,roll,skill):injuryTreatmentDv(head,roll,skill);
+  if(dv<0||checkTotal<dv) return false;
+  // A Quick Fix permanently removes only injuries whose table explicitly says so.
+  if(quickFix) {
+    const bool permanent=head?(roll==5||roll==7):(!head&&(roll==7||roll==9));
+    if(!permanent) return false;
+  }
+  uint16_t& mask=head?state.headMask:state.bodyMask;
+  const uint16_t bit=static_cast<uint16_t>(1u<<(roll-2));
+  if((mask&bit)==0) return false;
+  mask=static_cast<uint16_t>(mask&~bit);
+  return true;
+}
+
 enum class AttackMode : uint8_t { SingleShot, Melee, Autofire, SuppressiveFire, Explosive };
 struct AttackResolution {
   bool hit=false;
