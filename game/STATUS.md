@@ -1,18 +1,25 @@
 # Night City RED implementation status
 
-## Acceptance checklist
-- [ ] Native `Activity` registered in `src/apps_local/Shelf.cpp` under `kGames`
-- [ ] Russian title and touch-first navigation
-- [ ] Role selection and campaign start
-- [ ] Branching contract and skill checks
-- [ ] Turn-based combat, initiative, HP, armor, ammo, healing, money and inventory
-- [ ] Companion AI for solo play; 1–4 player design only if the device/network API supports it
-- [ ] Event log with per-entry deletion and clear
-- [ ] Save/restore complete campaign state across restart
-- [ ] Portrait layout verified at 480×800; no animation; readable E Ink contrast
-- [ ] PlatformIO build succeeds
-- [ ] Simulator interaction sequence and screenshots pass
-- [ ] Final firmware artifact type and installation method verified
+## Current phase: rules kernel foundation
 
-## Important
-The initial workflow currently builds the unmodified upstream CrossPlay source to validate cloud toolchain setup. It is intentionally named as not game-integrated. It must not be presented or installed as the finished game firmware.
+- [x] Overlay script installs the native activity into the CrossPlay Games shelf.
+- [x] Overlay script copies the portable rules kernel into the CrossPlay app source tree.
+- [x] D10 skill checks and opposed checks (defender wins ties).
+- [x] Ranged-weapon DV lookup for the eight range bands.
+- [x] Armor SP subtraction and SP reduction after penetrating damage.
+- [x] Critical-injury trigger: two or more damage dice showing 6.
+- [x] Body/head critical-injury 2d6 result names and death-save penalty flags.
+- [x] Mortally wounded attack damage and accumulating death-save penalties.
+- [x] Host smoke tests; CI run is in progress after correcting the first include-path failure.
+- [ ] Wire the rules kernel into the on-device Activity combat and character screens.
+- [ ] Full character creation, skill allocation, roles and role abilities.
+- [ ] Full combat turn economy, initiative, movement, melee, autofire and explosives.
+- [ ] Complete critical-injury effects and treatment.
+- [ ] Netrunning, cyberware, gear, economy and healing.
+- [ ] Durable character/campaign/session persistence and migration.
+- [ ] Simulator and 480×800 device interaction verification.
+- [ ] Successful X4 Pro firmware build and artifact inspection.
+
+## Validation and safety
+
+The host rules tests can pass independently of the firmware build. A firmware artifact is not considered ready until the workflow confirms the app integration step, the PlatformIO x4pro build succeeds, and the resulting image is inspected. Do not flash an unverified artifact.
