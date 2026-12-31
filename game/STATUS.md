@@ -13,7 +13,7 @@
 - [x] Body/head critical-injury 2d6 result names and death-save penalty flags.
 - [x] Mortally wounded attack damage and accumulating death-save penalties.
 - [x] Host smoke tests; CI run is in progress after correcting the first include-path failure.
-- [ ] Wire the rules kernel into the on-device Activity combat and character screens.
+- [x] Wire single-shot assault-rifle combat into the Activity prototype using the rules kernel (still uses temporary fixed character stats and one weapon).
 - [ ] Full character creation, skill allocation, roles and role abilities.
 - [ ] Full combat turn economy, initiative, movement, melee, autofire and explosives.
 - [ ] Complete critical-injury effects and treatment.
