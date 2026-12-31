@@ -1,4 +1,5 @@
 #include "NightCityRedActivity.h"
+#include <HalStorage.h>
 #include <Memory.h>
 #include "../ui/ToyboxFonts.h"
 #include "../Shelf.h"
@@ -12,13 +13,14 @@ std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInp
 void NightCityRedActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
-  screen_ = Screen::Intro;
+  if (!loadCampaign()) screen_ = Screen::Intro;
   requestUpdate();
 }
 void NightCityRedActivity::append(const char* s) {
   if (!log_.empty()) log_ += "\n";
   log_ += s;
   if (log_.size() > 900) log_.erase(0, log_.find('\n') + 1);
+  saveCampaign();
 }
 void NightCityRedActivity::beginCombat() {
   const auto order = nightcity::rollInitiativeOrder(dice_, 8, 6);
@@ -114,6 +116,29 @@ void NightCityRedActivity::choose(int row) {
   }
   requestUpdate();
 }
+
+void NightCityRedActivity::saveCampaign() {
+  nightcity::CampaignSave state;
+  state.screen=static_cast<int>(screen_); state.role=role_; state.hp=hp_;
+  state.armor=armor_; state.ammo=ammo_; state.eddies=eddies_; state.rep=rep_;
+  state.clue=clue_; state.turn=turn_; state.enemyHp=enemyHp_; state.enemyArmor=enemyArmor_;
+  state.medkits=medkits_; state.alarm=alarm_; state.finished=finished_; state.log=log_;
+  const std::string encoded=nightcity::encodeCampaignSave(state);
+  Storage.ensureDirectoryExists("/.crosspoint");
+  Storage.writeFile("/.crosspoint/nightcityred.sav", String(encoded.c_str()));
+}
+bool NightCityRedActivity::loadCampaign() {
+  const String raw=Storage.readFile("/.crosspoint/nightcityred.sav");
+  if (raw.length()==0) return false;
+  nightcity::CampaignSave state;
+  if (!nightcity::decodeCampaignSave(std::string(raw.c_str(),raw.length()),state)) return false;
+  screen_=static_cast<Screen>(state.screen); role_=state.role; hp_=state.hp;
+  armor_=state.armor; ammo_=state.ammo; eddies_=state.eddies; rep_=state.rep;
+  clue_=state.clue; turn_=state.turn; enemyHp_=state.enemyHp; enemyArmor_=state.enemyArmor;
+  medkits_=state.medkits; alarm_=state.alarm; finished_=state.finished; log_=state.log;
+  return true;
+}
+
 void NightCityRedActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     shelf::leave(renderer, mappedInput);
