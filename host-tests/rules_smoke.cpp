@@ -18,7 +18,7 @@ int main() {
   auto crit=nightcity::applyAttackDamage(target,0,false,5);
   assert(crit.hpDamage==5 && target.hp==22 && target.armorSp==6);
 
-  nightcity::CombatTurn turn(6);
+  assert(nightcity::rangedAttackHitsDv(13,13));\n  assert(!nightcity::rangedAttackHitsDv(12,13));\n  assert(!nightcity::rangedAttackHitsDv(20,-1));\n\n  nightcity::CombatTurn turn(6);
   assert(turn.movementRemaining==12);
   assert(turn.spendMovement(5));
   assert(turn.spendStandardAction());
