@@ -206,9 +206,9 @@ void NightCityRedActivity::enemyTurn() {
     if(incoming.hit && incoming.damage.critical) {
       const auto injury=nightcity::rollCriticalInjury(dice_);
       nightcity::recordCriticalInjury(player,playerInjuries_,false,injury.total);
-      const auto newEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
-      pendingNoActionNextTurn_=pendingNoActionNextTurn_||newEffects.noActionNextTurn;
-      pendingNoMoveNextTurn_=pendingNoMoveNextTurn_||newEffects.noMoveNextTurn;
+      // These restrictions apply on the turn immediately following the injury,
+      // not again on every later turn merely because the injury remains.
+      if(injury.total==10) pendingNoActionNextTurn_=true;
       playerDeathSavePenalty_=player.deathSavePenalty;
       std::snprintf(line,sizeof(line),"Критическая травма тела: %s (%d).",
                     nightcity::criticalInjuryName(false,injury.total),injury.total);
