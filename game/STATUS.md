@@ -1,28 +1,28 @@
 # Night City RED implementation status
 
-## Current phase: combat turn model and campaign persistence
+## Implemented
 
-- [x] Overlay script installs the native activity into the CrossPlay Games shelf.
-- [x] Overlay script copies the portable rules kernel into the CrossPlay app source tree.
-- [x] D10 skill checks and opposed checks (defender wins ties).
-- [x] Ranged-weapon DV lookup for the eight range bands.
-- [x] Single-shot ranged attack resolution, optional REF 8+ dodge, and weapon damage dice.
-- [x] Initiative rolls, tie rerolls and deterministic ordering; Activity rolls initiative on combat entry and displays both totals.
-- [x] One move action and one standard action per turn; movement can be split; Run adds MOVE × 2.
-- [x] Armor SP subtraction and SP reduction after penetrating damage.
-- [x] Critical-injury trigger: two or more damage dice showing 6.
-- [x] Body/head critical-injury 2d6 result names and death-save penalty flags.
-- [x] Mortally wounded attack damage and accumulating death-save penalties.
-- [x] Host smoke tests and GitHub Actions validation (host tests + X4 Pro firmware build succeeded on commit 1d8aaa0).
-- [x] Wire single-shot assault-rifle combat into the Activity prototype using the rules kernel (still uses temporary fixed character stats and one weapon).
-- [ ] Full character creation, skill allocation, roles and role abilities.
-- [x] Portable alternating-round state machine and host tests for player/enemy action budgets, movement and Run.\n- [x] Wire the state machine into Activity controls: player movement, Run, one standard action, end-turn handoff, enemy movement/attack and alternating initiative order.\n- [ ] Replace the prototype fixed enemy attack and fixed weapon/character stats with complete stat-driven resolution; melee, autofire and explosives.
-- [ ] Complete critical-injury effects and treatment.
-- [ ] Netrunning, cyberware, gear, economy and healing.
-- [x] Versioned campaign snapshot codec with checksum, log escaping and corruption rejection.\n- [x] Activity loads/saves character and campaign fields in `/.crosspoint/nightcityred.sav` on entry and after screen actions.\n- [ ] Persist complete combat round, initiative and dice state; add migration/backup handling.
-- [ ] Simulator and 480×800 device interaction verification.
-- [x] Successful X4 Pro firmware build on commit 1d8aaa0; artifact still needs inspection and flashing/device verification.
+- CrossPlay native Activity overlay and shelf registration.
+- Portable C++17 rules kernel: D10 skill/opposed checks, ranged DV table, weapon damage dice, REF 8+ dodge, armor SP, critical-injury trigger and death-save helpers.
+- Initiative rolls and tie rerolls.
+- Alternating player/enemy round model with split movement, standard action, Run and turn hand-off.
+- Activity combat controls: move, Run, shoot, tactical action, medkit, reload, end turn and event log.
+- Player attacks use the ranged-weapon resolver; enemy attacks now roll pistol damage and apply armor SP rather than subtracting fixed HP.
+- Campaign save schema v2 with checksum, log escaping, corruption rejection and persistence of player/campaign fields, combat phase, initiative, movement/action budgets and PRNG state.
+- Host rules and save tests in GitHub Actions.
 
-## Validation and safety\n\nThe host rules and campaign-save tests passed in GitHub Actions run #48 on commit `b4323a5`. The Activity overlay/integration checks passed in run #47; its X4 Pro PlatformIO build is still running. Run #49 contains the newest overlay-verification change and is queued.
+## Still incomplete (do not treat as full Cyberpunk RED implementation)
 
-The host rules tests can pass independently of the firmware build. A firmware artifact is not considered ready until the workflow confirms the app integration step, the PlatformIO x4pro build succeeds, and the resulting image is inspected. Do not flash an unverified artifact.
+- Player/enemy stats and skill values are still partly fixed in the Activity.
+- Death-save state and accumulated critical-injury penalties/effects are not yet persisted or fully applied to both combatants.
+- Critical injury names/effects need a full page-by-page rules audit against the supplied rulebook.
+- Melee, autofire, suppressive fire, grenades/explosives, armor ablation edge cases and full weapon catalogue.
+- Character creation, role abilities, complete skills, netrunning, cyberware, gear, economy, healing and campaign progression.
+- Backup/atomic save recovery and migration from earlier save formats.
+- Physical button mapping, simulator checks and on-device 480x800 rendering/interaction.
+
+## Validation
+
+- GitHub Actions run #52 passed both host rules/save tests and the X4 Pro PlatformIO firmware build on commit `26a1737`.
+- Firmware artifact was uploaded as `night-city-red-x4pro-firmware` (run #52); it has not been flashed or tested on physical hardware.
+- Changes after run #52 require a fresh Actions run before they can be considered validated.
