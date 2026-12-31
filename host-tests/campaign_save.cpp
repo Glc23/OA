@@ -13,7 +13,12 @@ int main() {
   source.playerInitiative=17; source.enemyInitiative=13;
   source.playerActsFirst=true; source.playerStandardAvailable=false;
   source.enemyStandardAvailable=true; source.diceState=0x1234ABCDu;
-  source.log="Начало боя\nПопадание: 6\n";
+  source.playerDeathSavePenalty=3; source.playerBaseDeathSavePenalty=1;
+  source.enemyDeathSavePenalty=2; source.playerDead=false; source.enemyDead=true;
+  source.playerStats[1]=8; source.enemyStats[8]=7;
+  source.playerBodyInjuries=0x12; source.playerHeadInjuries=0x04;
+  source.enemyBodyInjuries=0x20; source.enemyHeadInjuries=0x08;
+  source.log="Начало боя\\nПопадание: 6\\n";
   const std::string encoded=nightcity::encodeCampaignSave(source);
   nightcity::CampaignSave loaded;
   assert(nightcity::decodeCampaignSave(encoded,loaded));
@@ -27,6 +32,16 @@ int main() {
   assert(loaded.playerInitiative==17 && loaded.enemyInitiative==13);
   assert(loaded.playerActsFirst && !loaded.playerStandardAvailable && loaded.enemyStandardAvailable);
   assert(loaded.diceState==0x1234ABCDu);
+  assert(loaded.playerDeathSavePenalty==3 && loaded.playerBaseDeathSavePenalty==1);
+  assert(loaded.enemyDeathSavePenalty==2 && !loaded.playerDead && loaded.enemyDead);
+  assert(loaded.playerStats[1]==8 && loaded.enemyStats[8]==7);
+  assert(loaded.playerBodyInjuries==0x12 && loaded.playerHeadInjuries==0x04);
+  assert(loaded.enemyBodyInjuries==0x20 && loaded.enemyHeadInjuries==0x08);
+  bool usedBackup=false;
+  assert(nightcity::recoverCampaignSave("damaged",encoded,loaded,&usedBackup));
+  assert(usedBackup && loaded.playerDeathSavePenalty==3);
+  assert(nightcity::recoverCampaignSave(encoded,"damaged",loaded,&usedBackup));
+  assert(!usedBackup);
 
   nightcity::CampaignSave empty;
   const std::string emptyEncoded=nightcity::encodeCampaignSave(empty);
