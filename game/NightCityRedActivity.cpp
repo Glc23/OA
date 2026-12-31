@@ -200,6 +200,12 @@ void NightCityRedActivity::enemyTurn() {
   }
   const bool over = playerDead_ || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
+  if(screen_==Screen::Combat && combatRound_.phase==nightcity::CombatPhase::PlayerTurn) {
+    const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+    combatRound_.player.moveStat=nightcity::effectiveMove(playerStats_.move,hp_,30,effects);
+    combatRound_.player.movementRemaining=std::min(combatRound_.player.movementRemaining,
+                                                   combatRound_.player.moveStat*2);
+  }
   if(screen_==Screen::Combat && combatRound_.phase==nightcity::CombatPhase::PlayerTurn && hp_<=0 && !playerDead_) {
     nightcity::Combatant dying;
     dying.hp=hp_; dying.dead=playerDead_; dying.deathSavePenalty=playerDeathSavePenalty_;
@@ -285,6 +291,10 @@ bool NightCityRedActivity::loadCampaign() {
   enemyStats_=nightcity::CharacterStats{state.enemyStats[0],state.enemyStats[1],state.enemyStats[2],state.enemyStats[3],state.enemyStats[4],state.enemyStats[5],state.enemyStats[6],state.enemyStats[7],state.enemyStats[8],state.enemyStats[9]};
    playerSkills_=nightcity::SkillRanks{state.playerSkills[0],state.playerSkills[1],state.playerSkills[2],state.playerSkills[3],state.playerSkills[4],state.playerSkills[5],state.playerSkills[6],state.playerSkills[7],state.playerSkills[8],state.playerSkills[9],state.playerSkills[10]};
    enemySkills_=nightcity::SkillRanks{state.enemySkills[0],state.enemySkills[1],state.enemySkills[2],state.enemySkills[3],state.enemySkills[4],state.enemySkills[5],state.enemySkills[6],state.enemySkills[7],state.enemySkills[8],state.enemySkills[9],state.enemySkills[10]};
+  const auto loadedEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+  combatRound_.player.moveStat=nightcity::effectiveMove(playerStats_.move,hp_,30,loadedEffects);
+  combatRound_.player.movementRemaining=std::min(combatRound_.player.movementRemaining,
+                                                 combatRound_.player.moveStat*2);
   return true;
 }
 
