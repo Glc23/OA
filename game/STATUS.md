@@ -1,6 +1,6 @@
 # Night City RED implementation status
 
-## Current phase: rules kernel foundation
+## Current phase: combat turn model and campaign persistence
 
 - [x] Overlay script installs the native activity into the CrossPlay Games shelf.
 - [x] Overlay script copies the portable rules kernel into the CrossPlay app source tree.
@@ -16,10 +16,10 @@
 - [x] Host smoke tests and GitHub Actions validation (host tests + X4 Pro firmware build succeeded on commit 1d8aaa0).
 - [x] Wire single-shot assault-rifle combat into the Activity prototype using the rules kernel (still uses temporary fixed character stats and one weapon).
 - [ ] Full character creation, skill allocation, roles and role abilities.
-- [ ] Full combat turn economy and alternating initiative-driven enemy/player turns; movement, melee, autofire and explosives.
+- [x] Portable alternating-round state machine and host tests for player/enemy action budgets, movement and Run.\n- [ ] Wire the state machine into Activity controls and implement enemy movement/action resolution; melee, autofire and explosives.
 - [ ] Complete critical-injury effects and treatment.
 - [ ] Netrunning, cyberware, gear, economy and healing.
-- [ ] Durable character/campaign/session persistence and migration.
+- [x] Versioned campaign snapshot codec with checksum, log escaping and corruption rejection.\n- [x] Activity loads/saves character and campaign fields in `/.crosspoint/nightcityred.sav` on entry and after screen actions.\n- [ ] Persist complete combat round, initiative and dice state; add migration/backup handling.
 - [ ] Simulator and 480×800 device interaction verification.
 - [x] Successful X4 Pro firmware build on commit 1d8aaa0; artifact still needs inspection and flashing/device verification.
 
