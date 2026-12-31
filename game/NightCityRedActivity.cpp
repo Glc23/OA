@@ -28,7 +28,9 @@ void NightCityRedActivity::beginCombat() {
   enemyInitiative_ = order.firstIsA ? order.second : order.first;
   playerActsFirst_ = order.firstIsA;
   initiativeRolled_ = true;
-  combatRound_ = nightcity::CombatRound(playerStats_.move, playerActsFirst_);
+  const auto playerEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+  const int effectiveMove=nightcity::effectiveMove(playerStats_.move,hp_,30,playerEffects);
+  combatRound_ = nightcity::CombatRound(effectiveMove, playerActsFirst_);
   combatRound_.enemy.moveStat=enemyStats_.move;
   combatRound_.enemy.movementRemaining=enemyStats_.move*2;
   screen_ = Screen::Combat;
@@ -68,8 +70,15 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Combat: {
       if (row == 0) {
         const int metres = combatRound_.player.movementRemaining;
-        if (metres > 0 && combatRound_.playerMoveMetres(metres))
-          append("Перемещение: использован доступный запас MOVE.");
+        if (metres > 0 && combatRound_.playerMoveMetres(metres)) {
+          const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+          const int recurring=nightcity::applyFootMovementInjuryDamage(
+              *([](int& hp,int& armor,int& penalty)->nightcity::Combatant* {
+                static nightcity::Combatant c; c.hp=hp; c.maxHp=30; c.armorSp=armor;
+                c.deathSavePenalty=penalty; return &c;
+              })(hp_,armor_,playerDeathSavePenalty_),effects,metres);
+          append(recurring>0?"Травма после движения: получено 5 прямого урона HP.":"Перемещение: использован доступный запас MOVE.");
+        }
         else append("Очки перемещения закончились.");
       } else if (row == 1) {
         if (combatRound_.playerRun()) append("Бег: стандартное действие потрачено, +MOVE x 2 м.");
@@ -82,7 +91,9 @@ void NightCityRedActivity::choose(int row) {
         target.hp = enemyHp_; target.maxHp = 18; target.armorSp = enemyArmor_;
         const auto shot = nightcity::resolveRangedAttack(
             dice_, nightcity::Weapon::AssaultRifle, nightcity::Range::R13_25,
-            playerStats_.ref, nightcity::skillRank(playerSkills_,nightcity::SkillId::ShoulderArms), target, enemyStats_.ref, enemyStats_.dex, nightcity::skillRank(enemySkills_,nightcity::SkillId::Evasion), false);
+            playerStats_.ref, nightcity::skillRank(playerSkills_,nightcity::SkillId::ShoulderArms), target, enemyStats_.ref, enemyStats_.dex, nightcity::skillRank(enemySkills_,nightcity::SkillId::Evasion), false,
+            -nightcity::effectiveActionPenalty(hp_,30,nightcity::deriveCriticalInjuryEffects(playerInjuries_))
+            -nightcity::deriveCriticalInjuryEffects(playerInjuries_).rangedVisionPenalty);
         char detail[112];
         if (!shot.hit) {
           std::snprintf(detail, sizeof(detail), "Выстрел: %d против СЛ %d — промах.", shot.attackRoll, shot.dv);
