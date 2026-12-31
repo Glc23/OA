@@ -68,10 +68,10 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
   if(f.size()==54) f.push_back("");
   if(f.size()!=55 || f[0]!="NCR3") return false;
-  long v[53]={};
+  long long v[53]={};
   for(size_t i=1;i<54;++i) {
-    char* e=nullptr; v[i-1]=std::strtol(f[i].c_str(),&e,10);
-    const long limit=(i==24)?4294967295L:1000000L;
+    char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
+    const long long limit=(i==24)?4294967295LL:1000000LL;
     if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
   }
   if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
@@ -85,7 +85,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   s.alarm=v[12]!=0; s.finished=v[13]!=0; s.combatRound=v[14]; s.combatPhase=v[15];
   s.playerMoveRemaining=v[16]; s.enemyMoveRemaining=v[17]; s.playerInitiative=v[18]; s.enemyInitiative=v[19];
   s.playerActsFirst=v[20]!=0; s.playerStandardAvailable=v[21]!=0; s.enemyStandardAvailable=v[22]!=0;
-  if(v[23]<0||static_cast<unsigned long>(v[23])>0xFFFFFFFFul) return false;
+  if(v[23]<0||static_cast<unsigned long long>(v[23])>0xFFFFFFFFull) return false;
   s.diceState=static_cast<uint32_t>(v[23]);
   s.playerDeathSavePenalty=v[24]; s.playerBaseDeathSavePenalty=v[25]; s.enemyDeathSavePenalty=v[26];
   s.playerDead=v[27]!=0; s.enemyDead=v[28]!=0;
