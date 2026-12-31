@@ -91,6 +91,42 @@ inline DamageResult applyAttackDamage(Combatant& target, int rolledDamage,
 }
 // The 5-point critical-injury bonus is direct HP damage: it ignores armor and
 // does not reduce armor SP. Use it as criticalBonus in applyAttackDamage().
+
+struct WeaponDamageRoll { int diceCount; int total; bool critical; };
+inline WeaponDamageRoll rollWeaponDamage(Dice& dice, Weapon weapon) {
+  static constexpr int count[8]={2,2,5,5,5,4,6,8};
+  const int n=count[static_cast<unsigned>(weapon)];
+  int total=0, sixes=0;
+  for(int i=0;i<n;++i) { const int face=dice.d6(); total+=face; if(face==6) ++sixes; }
+  return {n,total,sixes>=2};
+}
+struct RangedAttackResult {
+  int attackRoll=0;
+  int defenderRoll=0;
+  int dv=0;
+  bool hit=false;
+  WeaponDamageRoll damage{0,0,false};
+  DamageResult applied{0,false,false};
+};
+inline RangedAttackResult resolveRangedAttack(Dice& dice, Weapon weapon, Range range,
+    int attackerRef, int weaponSkill, Combatant& target, int targetRef,
+    int targetDex, int evasionSkill, bool defenderChoosesDodge) {
+  RangedAttackResult result;
+  result.dv=rangedDv(weapon,range);
+  if(result.dv<0) return result;
+  result.attackRoll=attackerRef+weaponSkill+dice.d10();
+  if(defenderChoosesDodge && targetRef>=8) {
+    result.defenderRoll=targetDex+evasionSkill+dice.d10();
+    result.hit=result.attackRoll>result.defenderRoll;
+  } else {
+    result.hit=result.attackRoll>result.dv;
+  }
+  if(!result.hit) return result;
+  result.damage=rollWeaponDamage(dice,weapon);
+  result.applied=applyAttackDamage(target,result.damage.total,false,result.damage.critical?5:0);
+  return result;
+}
+
 inline bool deathSave(Dice& dice, int body, Combatant& target) {
   if (target.dead || target.hp>0) return target.hp>0;
   const int roll=dice.d10();
