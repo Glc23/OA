@@ -465,7 +465,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,506,line,true);
       std::snprintf(line,sizeof(line),"MEDIC %d PARAMEDIC %d",playerSkills_.firstAid,playerSkills_.paramedic);
       renderer.drawText(toybox::kUiFontId,14,540,line,true);
-      std::snprintf(line,sizeof(line),"INJURIES B:%u H:%u",playerInjuries_.bodyMask,playerInjuries_.headMask);
+      std::snprintf(line,sizeof(line),"INJURIES B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
       renderer.drawText(toybox::kUiFontId,14,584,line,true);
       renderer.drawText(toybox::kUiFontId,14,650,"TAP HERE: BACK TO MENU",true);
       break;
@@ -520,8 +520,21 @@ void NightCityRedActivity::render(RenderLock&&) {
       break;
     case Screen::Log:
       renderer.drawText(toybox::kUiFontId,14,82,"EVENT LOG",true);
-      // Show only the newest short entries; the full log remains in the save.
-      renderer.drawText(toybox::kUiFontId,14,140,log_.c_str(),true);
+      // Draw a bounded tail of the log, one clipped line at a time.
+      {
+        size_t end=log_.size();
+        int y=140;
+        for(int row=0;row<10 && end>0 && y<610;++row) {
+          size_t start=log_.rfind('\\n',end==0?0:end-1);
+          start=(start==std::string::npos)?0:start+1;
+          std::string entry=log_.substr(start,end-start);
+          if(entry.size()>23) entry=entry.substr(0,22)+"~";
+          renderer.drawText(toybox::kUiFontId,14,y,entry.c_str(),true);
+          if(start==0) break;
+          end=start-1;
+          y+=48;
+        }
+      }
       renderer.drawText(toybox::kUiFontId,14,650,"TAP TO RETURN",true);
       break;
   }
