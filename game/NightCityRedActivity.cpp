@@ -23,7 +23,7 @@ void NightCityRedActivity::append(const char* s) {
   saveCampaign();
 }
 void NightCityRedActivity::beginCombat() {
-  const auto order = nightcity::rollInitiativeOrder(dice_, 8, 6);
+  const auto order = nightcity::rollInitiativeOrder(dice_, playerStats_.ref, enemyStats_.ref);
   playerInitiative_ = order.firstIsA ? order.first : order.second;
   enemyInitiative_ = order.firstIsA ? order.second : order.first;
   playerActsFirst_ = order.firstIsA;
@@ -79,7 +79,7 @@ void NightCityRedActivity::choose(int row) {
         target.hp = enemyHp_; target.maxHp = 18; target.armorSp = enemyArmor_;
         const auto shot = nightcity::resolveRangedAttack(
             dice_, nightcity::Weapon::AssaultRifle, nightcity::Range::R13_25,
-            8, 6, target, 7, 5, 2, false);
+            playerStats_.ref, 6, target, enemyStats_.ref, enemyStats_.dex, 2, false);
         char detail[112];
         if (!shot.hit) {
           std::snprintf(detail, sizeof(detail), "Выстрел: %d против СЛ %d — промах.", shot.attackRoll, shot.dv);
@@ -130,8 +130,8 @@ void NightCityRedActivity::choose(int row) {
 
 
 void NightCityRedActivity::checkCombatEnd() {
-  if (hp_ > 0 && enemyHp_ > 0) return;
-  finished_ = enemyHp_ <= 0 && hp_ > 0;
+  if (!playerDead_ && enemyHp_ > 0) return;
+  finished_ = enemyHp_ <= 0 && !playerDead_;
   if (finished_) { eddies_ += 180; rep_++; append("Контракт выполнен: +180 эдди, репутация +1."); }
   else append("Контракт сорван. Нужна другая тактика.");
   screen_ = Screen::Result;
@@ -142,10 +142,13 @@ void NightCityRedActivity::enemyTurn() {
   if (enemyHp_ > 0 && combatRound_.enemyStandardAction()) {
     nightcity::Combatant player;
     player.hp=hp_; player.maxHp=30; player.armorSp=armor_;
+    player.baseDeathSavePenalty=playerInjuries_.deathSavePenalty;
+    player.deathSavePenalty=playerDeathSavePenalty_; player.dead=playerDead_;
     const auto incoming=nightcity::rollWeaponDamage(dice_,nightcity::Weapon::Pistol);
     const auto applied=nightcity::applyAttackDamage(
         player,incoming.total,false,incoming.critical?5:0);
     hp_=player.hp; armor_=player.armorSp;
+    playerDeathSavePenalty_=player.deathSavePenalty; playerDead_=player.dead;
     char line[128];
     std::snprintf(line,sizeof(line),
       "Противник атакует: %d урона до брони, %d HP потеряно, ОС %d.",
@@ -153,13 +156,14 @@ void NightCityRedActivity::enemyTurn() {
     append(line);
     if(incoming.critical) {
       const auto injury=nightcity::rollCriticalInjury(dice_);
-      nightcity::recordCriticalInjury(player,false,injury.total);
+      nightcity::recordCriticalInjury(player,playerInjuries_,false,injury.total);
+      playerDeathSavePenalty_=player.deathSavePenalty;
       std::snprintf(line,sizeof(line),"Критическая травма тела: %s (%d).",
                     nightcity::criticalInjuryName(false,injury.total),injury.total);
       append(line);
     }
   }
-  const bool over = hp_ <= 0 || enemyHp_ <= 0;
+  const bool over = playerDead_ || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
   checkCombatEnd();
 }
@@ -184,15 +188,28 @@ void NightCityRedActivity::saveCampaign() {
   state.playerStandardAvailable=combatRound_.player.standardAvailable;
   state.enemyStandardAvailable=combatRound_.enemy.standardAvailable;
   state.diceState=dice_.state;
+  state.playerDeathSavePenalty=playerDeathSavePenalty_;
+  state.playerBaseDeathSavePenalty=playerInjuries_.deathSavePenalty;
+  state.enemyDeathSavePenalty=enemyDeathSavePenalty_;
+  state.playerDead=playerDead_; state.enemyDead=enemyDead_;
+  state.playerBodyInjuries=playerInjuries_.bodyMask; state.playerHeadInjuries=playerInjuries_.headMask;
+  state.enemyBodyInjuries=enemyInjuries_.bodyMask; state.enemyHeadInjuries=enemyInjuries_.headMask;
+  const int ps[10]={playerStats_.intStat,playerStats_.ref,playerStats_.dex,playerStats_.tech,playerStats_.cool,playerStats_.will,playerStats_.luck,playerStats_.move,playerStats_.body,playerStats_.emp};
+  const int es[10]={enemyStats_.intStat,enemyStats_.ref,enemyStats_.dex,enemyStats_.tech,enemyStats_.cool,enemyStats_.will,enemyStats_.luck,enemyStats_.move,enemyStats_.body,enemyStats_.emp};
+  for(int i=0;i<10;++i) { state.playerStats[i]=ps[i]; state.enemyStats[i]=es[i]; }
   const std::string encoded=nightcity::encodeCampaignSave(state);
   Storage.ensureDirectoryExists("/.crosspoint");
+  const String previous=Storage.readFile("/.crosspoint/nightcityred.sav");
+  if(previous.length()>0)
+    Storage.writeFile("/.crosspoint/nightcityred.bak",previous);
   Storage.writeFile("/.crosspoint/nightcityred.sav", String(encoded.c_str()));
 }
 bool NightCityRedActivity::loadCampaign() {
   const String raw=Storage.readFile("/.crosspoint/nightcityred.sav");
-  if (raw.length()==0) return false;
+  const String backup=Storage.readFile("/.crosspoint/nightcityred.bak");
   nightcity::CampaignSave state;
-  if (!nightcity::decodeCampaignSave(std::string(raw.c_str(),raw.length()),state)) return false;
+  if (!nightcity::recoverCampaignSave(std::string(raw.c_str(),raw.length()),
+      std::string(backup.c_str(),backup.length()),state)) return false;
   screen_=static_cast<Screen>(state.screen); role_=state.role; hp_=state.hp;
   armor_=state.armor; ammo_=state.ammo; eddies_=state.eddies; rep_=state.rep;
   clue_=state.clue; turn_=state.turn; enemyHp_=state.enemyHp; enemyArmor_=state.enemyArmor;
@@ -207,6 +224,14 @@ bool NightCityRedActivity::loadCampaign() {
   combatRound_.player.standardAvailable=state.playerStandardAvailable;
   combatRound_.enemy.standardAvailable=state.enemyStandardAvailable;
   dice_.state=state.diceState;
+  playerDeathSavePenalty_=state.playerDeathSavePenalty;
+  playerInjuries_.deathSavePenalty=state.playerBaseDeathSavePenalty;
+  enemyDeathSavePenalty_=state.enemyDeathSavePenalty;
+  playerDead_=state.playerDead; enemyDead_=state.enemyDead;
+  playerInjuries_.bodyMask=state.playerBodyInjuries; playerInjuries_.headMask=state.playerHeadInjuries;
+  enemyInjuries_.bodyMask=state.enemyBodyInjuries; enemyInjuries_.headMask=state.enemyHeadInjuries;
+  playerStats_=nightcity::CharacterStats{state.playerStats[0],state.playerStats[1],state.playerStats[2],state.playerStats[3],state.playerStats[4],state.playerStats[5],state.playerStats[6],state.playerStats[7],state.playerStats[8],state.playerStats[9]};
+  enemyStats_=nightcity::CharacterStats{state.enemyStats[0],state.enemyStats[1],state.enemyStats[2],state.enemyStats[3],state.enemyStats[4],state.enemyStats[5],state.enemyStats[6],state.enemyStats[7],state.enemyStats[8],state.enemyStats[9]};
   return true;
 }
 
