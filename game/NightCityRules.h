@@ -296,6 +296,13 @@ struct CharacterStats {
 struct SkillRanks {
   int handgun=0, shoulderArms=0, brawling=0, melee=0, evasion=0, athletics=0;
   int stealth=0, perception=0, concentration=0, firstAid=0;
+  bool valid() const {
+    return handgun>=0&&handgun<=10&&shoulderArms>=0&&shoulderArms<=10&&
+      brawling>=0&&brawling<=10&&melee>=0&&melee<=10&&
+      evasion>=0&&evasion<=10&&athletics>=0&&athletics<=10&&
+      stealth>=0&&stealth<=10&&perception>=0&&perception<=10&&
+      concentration>=0&&concentration<=10&&firstAid>=0&&firstAid<=10;
+  }
 };
 struct InjuryState {
   uint16_t bodyMask=0;
