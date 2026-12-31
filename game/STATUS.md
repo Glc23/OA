@@ -7,21 +7,21 @@
 - [x] D10 skill checks and opposed checks (defender wins ties).
 - [x] Ranged-weapon DV lookup for the eight range bands.
 - [x] Single-shot ranged attack resolution, optional REF 8+ dodge, and weapon damage dice.
-- [x] Initiative rolls, tie rerolls and deterministic first/second combatant ordering.
+- [x] Initiative rolls, tie rerolls and deterministic ordering; Activity rolls initiative on combat entry and displays both totals.
 - [x] One move action and one standard action per turn; movement can be split; Run adds MOVE × 2.
 - [x] Armor SP subtraction and SP reduction after penetrating damage.
 - [x] Critical-injury trigger: two or more damage dice showing 6.
 - [x] Body/head critical-injury 2d6 result names and death-save penalty flags.
 - [x] Mortally wounded attack damage and accumulating death-save penalties.
-- [x] Host smoke tests; CI run is in progress after correcting the first include-path failure.
+- [x] Host smoke tests and GitHub Actions validation (host tests + X4 Pro firmware build succeeded on commit 1d8aaa0).
 - [x] Wire single-shot assault-rifle combat into the Activity prototype using the rules kernel (still uses temporary fixed character stats and one weapon).
 - [ ] Full character creation, skill allocation, roles and role abilities.
-- [ ] Full combat turn economy, initiative, movement, melee, autofire and explosives.
+- [ ] Full combat turn economy and alternating initiative-driven enemy/player turns; movement, melee, autofire and explosives.
 - [ ] Complete critical-injury effects and treatment.
 - [ ] Netrunning, cyberware, gear, economy and healing.
 - [ ] Durable character/campaign/session persistence and migration.
 - [ ] Simulator and 480×800 device interaction verification.
-- [ ] Successful X4 Pro firmware build and artifact inspection.
+- [x] Successful X4 Pro firmware build on commit 1d8aaa0; artifact still needs inspection and flashing/device verification.
 
 ## Validation and safety
 
