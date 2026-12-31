@@ -20,6 +20,6 @@ class NightCityRedActivity final : public Activity {
   nightcity::Dice dice_{0xC0FFEEu};
   bool alarm_ = false, finished_ = false;
   std::string log_;
-  void choose(int row);
+  void beginCombat();\n  void choose(int row);
   void append(const char* line);
 };
