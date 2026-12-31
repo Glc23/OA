@@ -293,16 +293,16 @@ struct CharacterStats {
       luck>=1&&luck<=10&&move>=1&&move<=10&&body>=1&&body<=10&&emp>=0&&emp<=10;
   }
 };
-enum class SkillId : uint8_t { Handgun, ShoulderArms, Autofire, Brawling, Melee, Evasion, Athletics, Stealth, Perception, Concentration, FirstAid };
+enum class SkillId : uint8_t { Handgun, ShoulderArms, Autofire, Brawling, Melee, Evasion, Athletics, Stealth, Perception, Concentration, FirstAid, Paramedic, Surgery };
 struct SkillRanks {
   int handgun=0, shoulderArms=0, autofire=0, brawling=0, melee=0, evasion=0, athletics=0;
-  int stealth=0, perception=0, concentration=0, firstAid=0;
+  int stealth=0, perception=0, concentration=0, firstAid=0, paramedic=0, surgery=0;
   bool valid() const {
     return handgun>=0&&handgun<=10&&shoulderArms>=0&&shoulderArms<=10&&autofire>=0&&autofire<=10&&
       brawling>=0&&brawling<=10&&melee>=0&&melee<=10&&
       evasion>=0&&evasion<=10&&athletics>=0&&athletics<=10&&
       stealth>=0&&stealth<=10&&perception>=0&&perception<=10&&
-      concentration>=0&&concentration<=10&&firstAid>=0&&firstAid<=10;
+      concentration>=0&&concentration<=10&&firstAid>=0&&firstAid<=10&&paramedic>=0&&paramedic<=10&&surgery>=0&&surgery<=10;
   }
 };
 inline int skillRank(const SkillRanks& s, SkillId id) {
@@ -317,7 +317,7 @@ inline int skillRank(const SkillRanks& s, SkillId id) {
     case SkillId::Stealth:return s.stealth;
     case SkillId::Perception:return s.perception;
     case SkillId::Concentration:return s.concentration;
-    case SkillId::FirstAid:return s.firstAid;
+    case SkillId::FirstAid:return s.firstAid;\n    case SkillId::Paramedic:return s.paramedic;\n    case SkillId::Surgery:return s.surgery;
   }
   return 0;
 }
@@ -328,7 +328,7 @@ inline int skillBaseStat(const CharacterStats& s, SkillId id) {
     case SkillId::Athletics: case SkillId::Stealth:return s.dex;
     case SkillId::Perception:return s.intStat;
     case SkillId::Concentration:return s.will;
-    case SkillId::FirstAid:return s.tech;
+    case SkillId::FirstAid: case SkillId::Paramedic: case SkillId::Surgery:return s.tech;
   }
   return 0;
 }
