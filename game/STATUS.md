@@ -24,5 +24,5 @@
 ## Validation
 
 - Earlier baseline run #52 passed host rules/save tests and X4 Pro firmware build, but that artifact predates the current mechanics work.
-- Current runs are being rechecked after the NCR3 codec and expanded rules changes. Do not treat the latest firmware build as successful until its run reports success.
+- Latest run #75 completed successfully: portable rules tests and X4 Pro firmware build both passed. The firmware artifact `night-city-red-x4pro-firmware` was uploaded (artifact ID `18341706769`; expires 2027-01-07). See https://github.com/Glc23/OA/actions/runs/52991745275.
 - No physical X4 Pro device flash or hardware test has been performed.
