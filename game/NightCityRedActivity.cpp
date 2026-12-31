@@ -66,44 +66,8 @@ void NightCityRedActivity::choose(int row) {
       }
       break;
     case Screen::Character:
-      renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CHARACTER",true);
-      std::snprintf(line,sizeof(line),"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
-      renderer.drawText(toybox::kUiFontId,14,112,line,true);
-      std::snprintf(line,sizeof(line),"HP %d/30   SP %d",hp_,armor_);
-      renderer.drawText(toybox::kUiFontId,14,148,line,true);
-      std::snprintf(line,sizeof(line),"AMMO %d   MEDKITS %d",ammo_,medkits_);
-      renderer.drawText(toybox::kUiFontId,14,180,line,true);
-      std::snprintf(line,sizeof(line),"ED %d   REP %d",eddies_,rep_);
-      renderer.drawText(toybox::kUiFontId,14,212,line,true);
-      std::snprintf(line,sizeof(line),"TURN %d   CLUES %d",turn_,clue_);
-      renderer.drawText(toybox::kUiFontId,14,246,line,true);
-      renderer.drawText(toybox::kUiFontId,14,280,"ATTRIBUTES",true);
-      std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
-      renderer.drawText(toybox::kUiFontId,14,314,line,true);
-      std::snprintf(line,sizeof(line),"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
-      renderer.drawText(toybox::kUiFontId,14,348,line,true);
-      std::snprintf(line,sizeof(line),"LUCK %d MOVE %d BODY %d",playerStats_.luck,playerStats_.move,playerStats_.body);
-      renderer.drawText(toybox::kUiFontId,14,382,line,true);
-      std::snprintf(line,sizeof(line),"EMP %d  DEATH SAVE %d",playerStats_.emp,playerDeathSavePenalty_);
-      renderer.drawText(toybox::kUiFontId,14,416,line,true);
-      renderer.drawText(toybox::kUiFontId,14,460,"SKILLS / RANK",true);
-      std::snprintf(line,sizeof(line),"HANDGUN %d SHOULDER %d",playerSkills_.handgun,playerSkills_.shoulderArms);
-      renderer.drawText(toybox::kUiFontId,14,494,line,true);
-      std::snprintf(line,sizeof(line),"AUTOFIRE %d BRAWL %d",playerSkills_.autofire,playerSkills_.brawling);
-      renderer.drawText(toybox::kUiFontId,14,528,line,true);
-      std::snprintf(line,sizeof(line),"MELEE %d EVADE %d",playerSkills_.melee,playerSkills_.evasion);
-      renderer.drawText(toybox::kUiFontId,14,562,line,true);
-      std::snprintf(line,sizeof(line),"ATHLETICS %d STEALTH %d",playerSkills_.athletics,playerSkills_.stealth);
-      renderer.drawText(toybox::kUiFontId,14,596,line,true);
-      std::snprintf(line,sizeof(line),"PERCEPTION %d CONC %d",playerSkills_.perception,playerSkills_.concentration);
-      renderer.drawText(toybox::kUiFontId,14,630,line,true);
-      std::snprintf(line,sizeof(line),"FIRST AID %d PARAMEDIC %d",playerSkills_.firstAid,playerSkills_.paramedic);
-      renderer.drawText(toybox::kUiFontId,14,664,line,true);
-      std::snprintf(line,sizeof(line),"SURGERY %d",playerSkills_.surgery);
-      renderer.drawText(toybox::kUiFontId,14,698,line,true);
-      std::snprintf(line,sizeof(line),"INJURIES B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
-      renderer.drawText(toybox::kUiFontId,14,732,line,true);
-      renderer.drawText(toybox::kUiFontId,14,770,"TAP HERE: BACK",true);
+      if (row == 0) screen_ = Screen::Menu;
+      else characterPage_ = 1 - characterPage_;
       break;
     case Screen::Intro:
       screen_ = Screen::Role; break;
@@ -428,7 +392,8 @@ void NightCityRedActivity::loop() {
       else if(y>=485 && y<555) choose(4);
       break;
     case Screen::Character:
-      if(y>=755) choose(0);
+      if(y>=700) choose(0);
+      else if(y>=620) choose(1);
       break;
     case Screen::Intro: choose(0); break;
     case Screen::Role:
@@ -478,34 +443,43 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,625,"BACK: return to shelf",true);
       break;
     case Screen::Character:
-      renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CHARACTER",true);
-      std::snprintf(line,sizeof(line),"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
-      renderer.drawText(toybox::kUiFontId,14,112,line,true);
-      std::snprintf(line,sizeof(line),"HP %d/30   SP %d",hp_,armor_);
-      renderer.drawText(toybox::kUiFontId,14,148,line,true);
-      std::snprintf(line,sizeof(line),"AMMO %d   MEDKITS %d",ammo_,medkits_);
-      renderer.drawText(toybox::kUiFontId,14,180,line,true);
-      std::snprintf(line,sizeof(line),"ED %d   REP %d",eddies_,rep_);
-      renderer.drawText(toybox::kUiFontId,14,212,line,true);
-      renderer.drawText(toybox::kUiFontId,14,258,"ATTRIBUTES",true);
-      std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
-      renderer.drawText(toybox::kUiFontId,14,292,line,true);
-      std::snprintf(line,sizeof(line),"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
-      renderer.drawText(toybox::kUiFontId,14,326,line,true);
-      std::snprintf(line,sizeof(line),"LUCK %d MOVE %d BODY %d",playerStats_.luck,playerStats_.move,playerStats_.body);
-      renderer.drawText(toybox::kUiFontId,14,360,line,true);
-      std::snprintf(line,sizeof(line),"EMP %d  DEATH SAVE %d",playerStats_.emp,playerDeathSavePenalty_);
-      renderer.drawText(toybox::kUiFontId,14,394,line,true);
-      renderer.drawText(toybox::kUiFontId,14,438,"KEY SKILLS",true);
-      std::snprintf(line,sizeof(line),"GUN %d EVADE %d",playerSkills_.shoulderArms,playerSkills_.evasion);
-      renderer.drawText(toybox::kUiFontId,14,472,line,true);
-      std::snprintf(line,sizeof(line),"STEALTH %d ATHLETICS %d",playerSkills_.stealth,playerSkills_.athletics);
-      renderer.drawText(toybox::kUiFontId,14,506,line,true);
-      std::snprintf(line,sizeof(line),"MEDIC %d PARAMEDIC %d",playerSkills_.firstAid,playerSkills_.paramedic);
-      renderer.drawText(toybox::kUiFontId,14,540,line,true);
-      std::snprintf(line,sizeof(line),"INJURIES B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
-      renderer.drawText(toybox::kUiFontId,14,584,line,true);
-      renderer.drawText(toybox::kUiFontId,14,650,"TAP HERE: BACK TO MENU",true);
+      renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CARD",true);
+      if (characterPage_ == 0) {
+        renderer.drawText(toybox::kUiFontId,14,118,"STATUS / PROGRESS",true);
+        std::snprintf(line,sizeof(line),"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
+        renderer.drawText(toybox::kUiFontId,14,158,line,true);
+        std::snprintf(line,sizeof(line),"HP %d/30  SP %d",hp_,armor_);
+        renderer.drawText(toybox::kUiFontId,14,198,line,true);
+        std::snprintf(line,sizeof(line),"AMMO %d  MED %d",ammo_,medkits_);
+        renderer.drawText(toybox::kUiFontId,14,238,line,true);
+        std::snprintf(line,sizeof(line),"ED %d  REP %d",eddies_,rep_);
+        renderer.drawText(toybox::kUiFontId,14,278,line,true);
+        std::snprintf(line,sizeof(line),"TURN %d  CLUES %d",turn_,clue_);
+        renderer.drawText(toybox::kUiFontId,14,318,line,true);
+        renderer.drawText(toybox::kUiFontId,14,366,"ATTRIBUTES",true);
+        std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
+        renderer.drawText(toybox::kUiFontId,14,406,line,true);
+        std::snprintf(line,sizeof(line),"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
+        renderer.drawText(toybox::kUiFontId,14,446,line,true);
+        std::snprintf(line,sizeof(line),"LUCK %d MOVE %d",playerStats_.luck,playerStats_.move);
+        renderer.drawText(toybox::kUiFontId,14,486,line,true);
+        std::snprintf(line,sizeof(line),"BODY %d EMP %d",playerStats_.body,playerStats_.emp);
+        renderer.drawText(toybox::kUiFontId,14,526,line,true);
+        std::snprintf(line,sizeof(line),"DEATH SAVE PENALTY %d",playerDeathSavePenalty_);
+        renderer.drawText(toybox::kUiFontId,14,566,line,true);
+        std::snprintf(line,sizeof(line),"INJURY B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
+        renderer.drawText(toybox::kUiFontId,14,606,line,true);
+      } else {
+        renderer.drawText(toybox::kUiFontId,14,118,"SKILLS / RANK",true);
+        const char* names[]={"HANDGUN","SHOULDER ARMS","AUTOFIRE","BRAWLING","MELEE","EVASION","ATHLETICS","STEALTH","PERCEPTION","CONCENTRATION","FIRST AID","PARAMEDIC","SURGERY"};
+        const int ranks[]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
+        for (int i=0;i<13;++i) {
+          std::snprintf(line,sizeof(line),"%s  %d",names[i],ranks[i]);
+          renderer.drawText(toybox::kUiFontId,14,158+i*34,line,true);
+        }
+      }
+      renderer.drawText(toybox::kUiFontId,14,660,characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE",true);
+      renderer.drawText(toybox::kUiFontId,14,714,"BACK TO MENU",true);
       break;
     case Screen::Intro:
       renderer.drawText(toybox::kUiFontId,14,105,"CAMPAIGN INTRO",true);
