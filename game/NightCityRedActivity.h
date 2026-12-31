@@ -21,8 +21,8 @@ class NightCityRedActivity final : public Activity {
   int playerInitiative_ = 0, enemyInitiative_ = 0;
   nightcity::CharacterStats playerStats_{5,8,6,5,6,5,5,5,5,5};
   nightcity::CharacterStats enemyStats_{4,6,5,3,4,4,3,4,5,3};
-  nightcity::SkillRanks playerSkills_{0,6,6,0,0,2,4,4,3,3,2};
-  nightcity::SkillRanks enemySkills_{0,3,2,0,0,2,2,2,2,2,0};
+  nightcity::SkillRanks playerSkills_{0,6,6,0,0,2,4,4,3,3,2,2,1};
+  nightcity::SkillRanks enemySkills_{0,3,2,0,0,2,2,2,2,2,0,0,0};
   nightcity::InjuryState playerInjuries_{}, enemyInjuries_{};
   int playerDeathSavePenalty_=0, enemyDeathSavePenalty_=0;
   bool playerDead_=false, enemyDead_=false;
