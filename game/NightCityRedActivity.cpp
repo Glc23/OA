@@ -407,29 +407,41 @@ void NightCityRedActivity::loop() {
   if (!mappedInput.wasScreenTapped(x,y)) return;
   switch(screen_) {
     case Screen::Menu:
-      if(y>=205 && y<275) choose(0);
-      else if(y>=275 && y<345) choose(1);
-      else if(y>=345 && y<415) choose(2);
-      else if(y>=415 && y<485) choose(3);
-      else if(y>=485 && y<555) choose(4);
+      if(y>=170 && y<225) choose(0);
+      else if(y>=225 && y<280) choose(1);
+      else if(y>=280 && y<335) choose(2);
+      else if(y>=335 && y<390) choose(3);
+      else if(y>=390 && y<445) choose(4);
+      else if(y>=445 && y<500) choose(5);
+      else if(y>=500 && y<555) choose(6);
       break;
     case Screen::Character:
       if(y>=700) choose(0);
       else if(y>=620) choose(1);
       break;
+    case Screen::Settings:
+      if(y>=170 && y<300) choose(0);
+      else if(y>=680) choose(1);
+      break;
+    case Screen::Rules:
+      if(y>=680) choose(2);
+      else if(y>=600) choose(0);
+      else if(y>=540) choose(1);
+      break;
+    case Screen::Info: choose(0); break;
     case Screen::Intro: choose(0); break;
     case Screen::Role:
-      if(y>=220 && y<275) choose(0);
-      else if(y>=275 && y<330) choose(1);
-      else if(y>=330 && y<385) choose(2);
-      else if(y>=385 && y<440) choose(3);
-      else if(y>=440 && y<500) choose(4);
+      if(y>=180 && y<245) { if(x>405){infoTopic_=0;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(0); }
+      else if(y>=245 && y<310) { if(x>405){infoTopic_=1;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(1); }
+      else if(y>=310 && y<375) { if(x>405){infoTopic_=2;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(2); }
+      else if(y>=375 && y<440) { if(x>405){infoTopic_=3;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(3); }
+      else if(y>=440 && y<505) { if(x>405){infoTopic_=4;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(4); }
       break;
     case Screen::Briefing: choose(0); break;
     case Screen::Choice:
-      if(y>=185 && y<250) choose(0);
-      else if(y>=250 && y<320) choose(1);
-      else if(y>=320 && y<390) choose(2);
+      if(y>=185 && y<250) { if(x>405){infoTopic_=5;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(0); }
+      else if(y>=250 && y<320) { if(x>405){infoTopic_=6;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(1); }
+      else if(y>=320 && y<390) { if(x>405){infoTopic_=7;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(2); }
       break;
     case Screen::Combat:
       if(y>=260 && y<302) choose(0);
@@ -444,6 +456,7 @@ void NightCityRedActivity::loop() {
       break;
     case Screen::Result: choose(0); break;
     case Screen::Log: choose(0); break;
+    case Screen::Settings: case Screen::Rules: case Screen::Info: break;
   }
 }
 void NightCityRedActivity::render(RenderLock&&) {
