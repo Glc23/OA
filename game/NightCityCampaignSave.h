@@ -26,9 +26,12 @@ inline std::string encodeCampaignSave(const CampaignSave& s) {
     s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
     s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0);
   std::string payload(fields);
-  for (unsigned char c : s.log) {
-    if (c=='\n' || c=='\r' || c=='|') payload.push_back(' ');
-    else payload.push_back(static_cast<char>(c));
+  for (unsigned char ch : s.log) {
+    if (ch=='%') payload += "%25";
+    else if (ch=='\n') payload += "%0A";
+    else if (ch=='\r') payload += "%0D";
+    else if (ch=='|') payload += "%7C";
+    else payload.push_back(static_cast<char>(ch));
   }
   char suffix[24];
   std::snprintf(suffix,sizeof(suffix),"|%08x",saveChecksum(payload));
@@ -62,10 +65,20 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   candidate.ammo=v[4]; candidate.eddies=v[5]; candidate.rep=v[6]; candidate.clue=v[7];
   candidate.turn=v[8]; candidate.enemyHp=v[9]; candidate.enemyArmor=v[10]; candidate.medkits=v[11];
   candidate.alarm=v[12]!=0; candidate.finished=v[13]!=0;
-  candidate.log=data.substr(data.find('|',start==0?0:0)); // replaced below with the tail after the 15th separator
   size_t logStart=0;
   for(int i=0;i<15;++i) { logStart=data.find('|',logStart)+1; if(logStart==0) return false; }
-  candidate.log=data.substr(logStart,marker-logStart);
+  const std::string encodedLog=data.substr(logStart,marker-logStart);
+  for (size_t i=0;i<encodedLog.size();++i) {
+    if (encodedLog[i]=='%' && i+2<encodedLog.size()) {
+      const std::string code=encodedLog.substr(i,3);
+      if (code=="%0A") candidate.log.push_back('\n');
+      else if (code=="%0D") candidate.log.push_back('\r');
+      else if (code=="%7C") candidate.log.push_back('|');
+      else if (code=="%25") candidate.log.push_back('%');
+      else candidate.log.push_back(encodedLog[i]);
+      if (code=="%0A" || code=="%0D" || code=="%7C" || code=="%25") { i+=2; continue; }
+    } else candidate.log.push_back(encodedLog[i]);
+  }
   out=std::move(candidate);
   return true;
 }
