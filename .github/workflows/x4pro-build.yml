@@ -1,0 +1,53 @@
+name: X4 Pro firmware build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/**"
+      - "README.md"
+      - "game/**"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project overlay
+        uses: actions/checkout@v4
+      - name: Checkout CrossPlay X4 Pro source
+        uses: actions/checkout@v4
+        with:
+          repository: ma-r-s/crossplay
+          ref: xteink
+          path: crossplay
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+      - name: Show toolchain
+        run: pio --version
+      - name: Verify source checkout
+        working-directory: crossplay
+        run: |
+          test -f platformio.ini
+          grep -q '^\[env:x4pro\]' platformio.ini
+          test -f src/apps_local/Shelf.cpp
+      - name: Build X4 Pro firmware
+        working-directory: crossplay
+        run: pio run -e x4pro
+      - name: Upload firmware build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: crossplay-x4pro-build-not-yet-game-integrated
+          path: |
+            crossplay/.pio/build/x4pro/firmware.bin
+          if-no-files-found: error
+          retention-days: 7
