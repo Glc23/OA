@@ -78,7 +78,9 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
      v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
      v[20]<0||v[20]>1||v[21]<0||v[21]>1||v[22]<0||v[22]>1||
      v[24]<0||v[24]>100||v[25]<0||v[25]>100||v[26]<0||v[26]>100||
-     v[27]<0||v[27]>1||v[28]<0||v[28]>1) return false;
+     v[27]<0||v[27]>1||v[28]<0||v[28]>1||
+     v[29]<0||v[29]>2047||v[30]<0||v[30]>2047||
+     v[31]<0||v[31]>2047||v[32]<0||v[32]>2047) return false;
   CampaignSave s;
   s.screen=v[0]; s.role=v[1]; s.hp=v[2]; s.armor=v[3]; s.ammo=v[4]; s.eddies=v[5];
   s.rep=v[6]; s.clue=v[7]; s.turn=v[8]; s.enemyHp=v[9]; s.enemyArmor=v[10]; s.medkits=v[11];
