@@ -130,29 +130,51 @@ void NightCityRedActivity::choose(int row) {
         finishPlayerTurn();
       } else if (row == 7) {
         if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
-        bool treated=false;
-        for(int head=0;head<2&&!treated;++head) {
-          const uint16_t mask=head?playerInjuries_.headMask:playerInjuries_.bodyMask;
-          for(int roll=2;roll<=12&&!treated;++roll) {
-            if((mask&(1u<<(roll-2)))==0 ||
-               nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid)<0) continue;
-            const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,
-                nightcity::SkillId::FirstAid,nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid));
-            if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,
-                nightcity::MedicalSkill::FirstAid,check.total,true)) {
-              char line[112];
-              std::snprintf(line,sizeof(line),"Первая помощь: устранён эффект «%s», проверка %d.",
-                  nightcity::criticalInjuryName(head!=0,roll),check.total);
-              append(line); treated=true;
-            } else {
-              char line[96]; std::snprintf(line,sizeof(line),"Первая помощь не удалась: %d против СЛ %d.",
-                  check.total,nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid));
-              append(line); treated=true;
+        nightcity::Combatant patient;
+        patient.hp=hp_; patient.maxHp=30; patient.armorSp=armor_;
+        patient.baseDeathSavePenalty=playerInjuries_.deathSavePenalty;
+        patient.deathSavePenalty=playerDeathSavePenalty_; patient.dead=playerDead_;
+        if(hp_<=0) {
+          bool success=false, attempted=false;
+          const nightcity::SkillId ids[]={nightcity::SkillId::Paramedic,nightcity::SkillId::FirstAid};
+          const nightcity::MedicalSkill med[]={nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::FirstAid};
+          for(int i=0;i<2&&!success;++i) {
+            if(nightcity::skillRank(playerSkills_,ids[i])<=0) continue;
+            attempted=true; const int dv=nightcity::stabilizationDv(med[i]);
+            const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
+            if(nightcity::stabilizePatient(patient,playerInjuries_,med[i],check.total)) {
+              hp_=patient.hp; playerDeathSavePenalty_=patient.deathSavePenalty;
+              append("Стабилизация успешна: персонаж выведен из смертельного состояния с 1 HP."); success=true;
             }
           }
+          if(!success) append(attempted?"Стабилизация не удалась: проверка не достигла СЛ.":"Нет навыка First Aid или Paramedic для стабилизации.");
+        } else {
+          bool treated=false;
+          const nightcity::MedicalSkill med[]={nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Surgery,nightcity::MedicalSkill::FirstAid};
+          const nightcity::SkillId ids[]={nightcity::SkillId::Paramedic,nightcity::SkillId::Surgery,nightcity::SkillId::FirstAid};
+          const bool quick[]={true,false,true};
+          for(int i=0;i<3&&!treated;++i) {
+            if(nightcity::skillRank(playerSkills_,ids[i])<=0) continue;
+            for(int head=0;head<2&&!treated;++head) {
+              const uint16_t mask=head?playerInjuries_.headMask:playerInjuries_.bodyMask;
+              for(int roll=2;roll<=12&&!treated;++roll) {
+                if((mask&(1u<<(roll-2)))==0) continue;
+                const int dv=quick[i]?nightcity::injuryQuickFixDv(head!=0,roll,med[i]):nightcity::injuryTreatmentDv(head!=0,roll,med[i]);
+                if(dv<0) continue;
+                const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
+                if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,med[i],check.total,quick[i])) {
+                  playerDeathSavePenalty_=playerInjuries_.deathSavePenalty;
+                  char line[128]; std::snprintf(line,sizeof(line),"Лечение: %s устранена, результат %d / СЛ %d.",
+                    nightcity::criticalInjuryName(head!=0,roll),check.total,dv); append(line); treated=true;
+                } else {
+                  char line[96]; std::snprintf(line,sizeof(line),"Лечение не удалось: %d / СЛ %d.",check.total,dv); append(line); treated=true;
+                }
+              }
+            }
+          }
+          if(!treated) append("Нет подходящей травмы или медицинского навыка для лечения.");
         }
-        if(!treated) append("Нет травм, устранимых первой помощью; требуется парамедик или хирург.");
-      } else {
+            } else {
         screen_ = Screen::Log;
       }
       break;
@@ -269,9 +291,9 @@ void NightCityRedActivity::saveCampaign() {
   const int ps[10]={playerStats_.intStat,playerStats_.ref,playerStats_.dex,playerStats_.tech,playerStats_.cool,playerStats_.will,playerStats_.luck,playerStats_.move,playerStats_.body,playerStats_.emp};
   const int es[10]={enemyStats_.intStat,enemyStats_.ref,enemyStats_.dex,enemyStats_.tech,enemyStats_.cool,enemyStats_.will,enemyStats_.luck,enemyStats_.move,enemyStats_.body,enemyStats_.emp};
   for(int i=0;i<10;++i) { state.playerStats[i]=ps[i]; state.enemyStats[i]=es[i]; }
-  const int pskills[11]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid};
-  const int eskills[11]={enemySkills_.handgun,enemySkills_.shoulderArms,enemySkills_.autofire,enemySkills_.brawling,enemySkills_.melee,enemySkills_.evasion,enemySkills_.athletics,enemySkills_.stealth,enemySkills_.perception,enemySkills_.concentration,enemySkills_.firstAid};
-  for(int i=0;i<11;++i) { state.playerSkills[i]=pskills[i]; state.enemySkills[i]=eskills[i]; }
+  const int pskills[13]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
+  const int eskills[13]={enemySkills_.handgun,enemySkills_.shoulderArms,enemySkills_.autofire,enemySkills_.brawling,enemySkills_.melee,enemySkills_.evasion,enemySkills_.athletics,enemySkills_.stealth,enemySkills_.perception,enemySkills_.concentration,enemySkills_.firstAid,enemySkills_.paramedic,enemySkills_.surgery};
+  for(int i=0;i<13;++i) { state.playerSkills[i]=pskills[i]; state.enemySkills[i]=eskills[i]; }
   const std::string encoded=nightcity::encodeCampaignSave(state);
   Storage.ensureDirectoryExists("/.crosspoint");
   const String previous=Storage.readFile("/.crosspoint/nightcityred.sav");
@@ -312,8 +334,8 @@ bool NightCityRedActivity::loadCampaign() {
   enemyInjuries_.bodyMask=state.enemyBodyInjuries; enemyInjuries_.headMask=state.enemyHeadInjuries;
   playerStats_=nightcity::CharacterStats{state.playerStats[0],state.playerStats[1],state.playerStats[2],state.playerStats[3],state.playerStats[4],state.playerStats[5],state.playerStats[6],state.playerStats[7],state.playerStats[8],state.playerStats[9]};
   enemyStats_=nightcity::CharacterStats{state.enemyStats[0],state.enemyStats[1],state.enemyStats[2],state.enemyStats[3],state.enemyStats[4],state.enemyStats[5],state.enemyStats[6],state.enemyStats[7],state.enemyStats[8],state.enemyStats[9]};
-   playerSkills_=nightcity::SkillRanks{state.playerSkills[0],state.playerSkills[1],state.playerSkills[2],state.playerSkills[3],state.playerSkills[4],state.playerSkills[5],state.playerSkills[6],state.playerSkills[7],state.playerSkills[8],state.playerSkills[9],state.playerSkills[10]};
-   enemySkills_=nightcity::SkillRanks{state.enemySkills[0],state.enemySkills[1],state.enemySkills[2],state.enemySkills[3],state.enemySkills[4],state.enemySkills[5],state.enemySkills[6],state.enemySkills[7],state.enemySkills[8],state.enemySkills[9],state.enemySkills[10]};
+   playerSkills_=nightcity::SkillRanks{state.playerSkills[0],state.playerSkills[1],state.playerSkills[2],state.playerSkills[3],state.playerSkills[4],state.playerSkills[5],state.playerSkills[6],state.playerSkills[7],state.playerSkills[8],state.playerSkills[9],state.playerSkills[10],state.playerSkills[11],state.playerSkills[12]};
+   enemySkills_=nightcity::SkillRanks{state.enemySkills[0],state.enemySkills[1],state.enemySkills[2],state.enemySkills[3],state.enemySkills[4],state.enemySkills[5],state.enemySkills[6],state.enemySkills[7],state.enemySkills[8],state.enemySkills[9],state.enemySkills[10],state.enemySkills[11],state.enemySkills[12]};
   const auto loadedEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
   combatRound_.player.moveStat=nightcity::effectiveMove(playerStats_.move,hp_,30,loadedEffects);
   combatRound_.player.movementRemaining=std::min(combatRound_.player.movementRemaining,
