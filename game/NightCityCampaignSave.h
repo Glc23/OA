@@ -97,7 +97,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
       else if (code=="%0D") candidate.log.push_back('\r');
       else if (code=="%7C") candidate.log.push_back('|');
       else if (code=="%25") candidate.log.push_back('%');
-      else candidate.log.push_back(encodedLog[i]);
+      else candidate.log.push_back(logPart[i]);
       if (code=="%0A" || code=="%0D" || code=="%7C" || code=="%25") { i+=2; continue; }
     } else candidate.log.push_back(encodedLog[i]);
   }
