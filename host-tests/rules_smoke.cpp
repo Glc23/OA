@@ -97,6 +97,14 @@ int main() {
   ranks.handgun=10; assert(ranks.valid());
   ranks.firstAid=11; assert(!ranks.valid());
   ranks.firstAid=0; ranks.evasion=-1; assert(!ranks.valid());
+  ranks.evasion=2; ranks.stealth=4; ranks.shoulderArms=6;
+  nightcity::CharacterStats skillStats{5,8,6,5,6,5,5,5,5,5};
+  assert(nightcity::skillRank(ranks,nightcity::SkillId::Stealth)==4);
+  assert(nightcity::skillBaseStat(skillStats,nightcity::SkillId::Stealth)==6);
+  assert(nightcity::skillBaseStat(skillStats,nightcity::SkillId::ShoulderArms)==8);
+  nightcity::Dice skillDice{0xABC123u};
+  const auto stealthCheck=nightcity::skillCheck(skillDice,skillStats,ranks,nightcity::SkillId::Stealth,15);
+  assert(stealthCheck.total==6+4+stealthCheck.die);
   nightcity::InjuryState injuries;
   nightcity::Combatant wounded; wounded.hp=0;
   assert(nightcity::recordCriticalInjury(wounded,injuries,true,9));
