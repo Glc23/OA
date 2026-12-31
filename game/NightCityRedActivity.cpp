@@ -49,7 +49,7 @@ void NightCityRedActivity::choose(int row) {
       screen_ = Screen::Choice; break;
     case Screen::Choice:
       if (row == 0) {
-        const int roll = 1 + (std::rand() % 10);
+        const int roll = dice_.d10();
         char b[80]; std::snprintf(b, sizeof(b), "Проверка скрытности: D10=%d, порог 6.", roll); append(b);
         if (roll >= 6) { clue_++; eddies_ += 40; append("Успех: найден служебный вход, +40 эдди."); }
         else { alarm_ = true; hp_ -= 4; append("Провал: тревога, получено 4 урона."); }
@@ -140,8 +140,24 @@ void NightCityRedActivity::enemyTurn() {
   if (screen_ != Screen::Combat || combatRound_.phase != nightcity::CombatPhase::EnemyTurn) return;
   combatRound_.enemyMoveMetres(2);
   if (enemyHp_ > 0 && combatRound_.enemyStandardAction()) {
-    hp_ -= alarm_ ? 5 : 3;
-    append("Ход противника: перемещение 2 м и атака.");
+    nightcity::Combatant player;
+    player.hp=hp_; player.maxHp=30; player.armorSp=armor_;
+    const auto incoming=nightcity::rollWeaponDamage(dice_,nightcity::Weapon::Pistol);
+    const auto applied=nightcity::applyAttackDamage(
+        player,incoming.total,false,incoming.critical?5:0);
+    hp_=player.hp; armor_=player.armorSp;
+    char line[128];
+    std::snprintf(line,sizeof(line),
+      "Противник атакует: %d урона до брони, %d HP потеряно, ОС %d.",
+      incoming.total,applied.hpDamage,armor_);
+    append(line);
+    if(incoming.critical) {
+      const auto injury=nightcity::rollCriticalInjury(dice_);
+      nightcity::recordCriticalInjury(player,false,injury.total);
+      std::snprintf(line,sizeof(line),"Критическая травма тела: %s (%d).",
+                    nightcity::criticalInjuryName(false,injury.total),injury.total);
+      append(line);
+    }
   }
   const bool over = hp_ <= 0 || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
@@ -224,14 +240,14 @@ void NightCityRedActivity::loop() {
       else if (y >= 320 && y < 390) choose(2);
       return;
     case Screen::Combat:
-      if (y >= 220 && y < 270) choose(0);
-      else if (y >= 270 && y < 320) choose(1);
-      else if (y >= 320 && y < 370) choose(2);
-      else if (y >= 370 && y < 420) choose(3);
-      else if (y >= 420 && y < 470) choose(4);
-      else if (y >= 470 && y < 520) choose(5);
-      else if (y >= 520 && y < 570) choose(6);
-      else if (y >= 570 && y < 620) choose(7);
+      if (y >= 255 && y < 300) choose(0);
+      else if (y >= 300 && y < 345) choose(1);
+      else if (y >= 345 && y < 390) choose(2);
+      else if (y >= 390 && y < 435) choose(3);
+      else if (y >= 435 && y < 480) choose(4);
+      else if (y >= 480 && y < 525) choose(5);
+      else if (y >= 525 && y < 570) choose(6);
+      else if (y >= 570 && y < 615) choose(7);
       return;
   }
 }
