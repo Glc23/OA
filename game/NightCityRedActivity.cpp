@@ -161,9 +161,11 @@ void NightCityRedActivity::choose(int row) {
                 if((mask&(1u<<(roll-2)))==0) continue;
                 const int dv=quick[i]?nightcity::injuryQuickFixDv(head!=0,roll,med[i]):nightcity::injuryTreatmentDv(head!=0,roll,med[i]);
                 if(dv<0) continue;
+                const bool deathPenaltyInjury=nightcity::criticalInjuryRaisesDeathSavePenalty(head!=0,roll);
+                if(quick[i] && (head?(roll!=5&&roll!=7):(roll!=7&&roll!=9))) continue;
                 const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
                 if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,med[i],check.total,quick[i])) {
-                  playerDeathSavePenalty_=playerInjuries_.deathSavePenalty;
+                  if(deathPenaltyInjury && playerDeathSavePenalty_>0) --playerDeathSavePenalty_;
                   char line[128]; std::snprintf(line,sizeof(line),"Лечение: %s устранена, результат %d / СЛ %d.",
                     nightcity::criticalInjuryName(head!=0,roll),check.total,dv); append(line); treated=true;
                 } else {
