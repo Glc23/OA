@@ -612,7 +612,16 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Fixer negotiates and connects.","Uses contacts and deals.","Finds scarce resources."},
         {"A Stealth check decides success.","Success gives an advantage.","Failure may raise the alarm."},
         {"A bribe costs eddies.","It may avoid raising the alarm.","The scenario sets the terms."},
-        {"Hacking can reveal data or access.","Use an appropriate skill.","The check determines the result."}
+        {"Hacking can reveal data or access.","Use an appropriate skill.","The check determines the result."},
+        {"Move up to your remaining distance.","Movement is limited each turn.","Injury can reduce movement."},
+        {"Run spends your standard action.","It adds extra movement distance.","You cannot run after using an action."},
+        {"Spend your action and ammunition.","The attack uses range and defense.","Armor reduces damage."},
+        {"Spend an action on a tactical choice.","Use clues or take cover.","Some choices depend on the scene."},
+        {"A medkit restores a limited amount.","It consumes your standard action.","It does not clear critical injuries."},
+        {"Reload restores the magazine.","It consumes your standard action.","A disabled hand prevents reloading."},
+        {"End your turn and pass to the enemy.","Unused actions are lost.","The next round follows initiative."},
+        {"Medical checks treat injuries.","First Aid or Paramedic can stabilize.","Some injuries need surgery."},
+        {"Review recent campaign events.","Use the log to follow outcomes.","Older entries may scroll away."}
       };
       for(int i=0;i<3;++i) renderer.drawText(toybox::kUiFontId,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
       renderer.drawText(toybox::kUiFontId,14,710,language_?"НАЗАД":"BACK",true);
