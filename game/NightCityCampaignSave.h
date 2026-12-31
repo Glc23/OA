@@ -101,12 +101,21 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(v[33+i]<0||v[33+i]>10||v[43+i]<0||v[43+i]>10) return false;
     s.playerStats[i]=static_cast<int>(v[33+i]); s.enemyStats[i]=static_cast<int>(v[43+i]);
   }
-  for(int i=0;i<11;++i) {
-    if(v[53+i]<0||v[53+i]>10||v[64+i]<0||v[64+i]>10) return false;
-    s.playerSkills[i]=static_cast<int>(v[53+i]);
-    s.enemySkills[i]=static_cast<int>(v[64+i]);
+  if(numericCount==75) {
+    for(int i=0;i<11;++i) {
+      if(v[53+i]<0||v[53+i]>10||v[64+i]<0||v[64+i]>10) return false;
+      s.playerSkills[i]=static_cast<int>(v[53+i]);
+      s.enemySkills[i]=static_cast<int>(v[64+i]);
+    }
+  } else if(numericCount==73) {
+    for(int i=0;i<10;++i) {
+      if(v[53+i]<0||v[53+i]>10||v[63+i]<0||v[63+i]>10) return false;
+      const int dst=i<2?i:i+1; // Autofire was added after Shoulder Arms.
+      s.playerSkills[dst]=static_cast<int>(v[53+i]);
+      s.enemySkills[dst]=static_cast<int>(v[63+i]);
+    }
   }
-  const std::string& encoded=f[76];
+  const std::string& encoded=f[numericCount+1];
   for(size_t i=0;i<encoded.size();++i) {
     if(encoded[i]=='%'&&i+2<encoded.size()) {
       const std::string code=encoded.substr(i,3);
