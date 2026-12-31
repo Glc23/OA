@@ -468,12 +468,14 @@ void NightCityRedActivity::render(RenderLock&&) {
   const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
   switch(screen_) {
     case Screen::Menu:
-      renderer.drawText(toybox::kUiFontId,14,82,"CAMPAIGN MENU",true);
-      renderer.drawText(toybox::kUiFontId,20,205,"1. NEW GAME",true);
-      renderer.drawText(toybox::kUiFontId,20,275,"2. CONTINUE",true);
-      renderer.drawText(toybox::kUiFontId,20,345,"3. PLAYER CARD",true);
-      renderer.drawText(toybox::kUiFontId,20,415,"4. SAVE GAME",true);
-      renderer.drawText(toybox::kUiFontId,20,485,"5. LOAD GAME",true);
+      renderer.drawText(toybox::kUiFontId,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
+      renderer.drawText(toybox::kUiFontId,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
+      renderer.drawText(toybox::kUiFontId,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
+      renderer.drawText(toybox::kUiFontId,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
+      renderer.drawText(toybox::kUiFontId,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
+      renderer.drawText(toybox::kUiFontId,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
+      renderer.drawText(toybox::kUiFontId,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
+      renderer.drawText(toybox::kUiFontId,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
       renderer.drawText(toybox::kUiFontId,14,590,"Tap an option to begin.",true);
       renderer.drawText(toybox::kUiFontId,14,625,"BACK: return to shelf",true);
       break;
