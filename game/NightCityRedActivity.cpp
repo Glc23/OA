@@ -114,6 +114,7 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Log:
       screen_ = Screen::Combat; break;
   }
+  saveCampaign();
   requestUpdate();
 }
 
