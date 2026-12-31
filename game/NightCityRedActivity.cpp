@@ -73,13 +73,41 @@ void NightCityRedActivity::choose(int row) {
   requestUpdate();
 }
 void NightCityRedActivity::loop() {
-  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    shelf::leave(renderer, mappedInput);
+    return;
+  }
   int x = 0, y = 0;
   if (!mappedInput.wasScreenTapped(x, y)) return;
-  if (y < 95) { screen_ = Screen::Intro; requestUpdate(); return; }
-  int row = y < 260 ? 0 : y < 430 ? 1 : y < 610 ? 2 : 3;
-  if (screen_ == Screen::Role) row = y < 275 ? 0 : y < 330 ? 1 : y < 390 ? 2 : y < 445 ? 3 : 4;
-  choose(row);
+
+  // Hit regions follow the actual labels on the 480x800 portrait screen.
+  // Do not interpret the header as a global "reset" button.
+  switch (screen_) {
+    case Screen::Intro:
+    case Screen::Briefing:
+    case Screen::Result:
+    case Screen::Log:
+      choose(0);
+      return;
+    case Screen::Role:
+      if (y >= 220 && y < 275) choose(0);
+      else if (y >= 275 && y < 330) choose(1);
+      else if (y >= 330 && y < 385) choose(2);
+      else if (y >= 385 && y < 440) choose(3);
+      else if (y >= 440 && y < 500) choose(4);
+      return;
+    case Screen::Choice:
+      if (y >= 185 && y < 250) choose(0);
+      else if (y >= 250 && y < 320) choose(1);
+      else if (y >= 320 && y < 390) choose(2);
+      return;
+    case Screen::Combat:
+      if (y >= 220 && y < 280) choose(0);
+      else if (y >= 280 && y < 350) choose(1);
+      else if (y >= 350 && y < 420) choose(2);
+      else if (y >= 420 && y < 490) choose(3);
+      return;
+  }
 }
 void NightCityRedActivity::render(RenderLock&&) {
   renderer.clearScreen();
