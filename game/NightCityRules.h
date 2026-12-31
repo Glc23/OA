@@ -68,7 +68,7 @@ struct CombatTurn {
   }
   // Run is the standard action that grants a second MOVE x 2 movement.
   bool spendRun(int moveStat) {
-    if(!spendStandardAction()) return false;
+    if(!movementStarted || !spendStandardAction()) return false;
     movementRemaining+=std::max(0,moveStat)*2;
     return true;
   }
