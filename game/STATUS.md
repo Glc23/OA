@@ -23,6 +23,6 @@
 - [ ] Simulator and 480×800 device interaction verification.
 - [x] Successful X4 Pro firmware build on commit 1d8aaa0; artifact still needs inspection and flashing/device verification.
 
-## Validation and safety\n\nThe latest combat Activity and save-schema changes are committed, but their X4 Pro firmware build and host tests are still pending in GitHub Actions. Earlier successful runs validate only earlier revisions.
+## Validation and safety\n\nThe host rules and campaign-save tests passed in GitHub Actions run #48 on commit `b4323a5`. The Activity overlay/integration checks passed in run #47; its X4 Pro PlatformIO build is still running. Run #49 contains the newest overlay-verification change and is queued.
 
 The host rules tests can pass independently of the firmware build. A firmware artifact is not considered ready until the workflow confirms the app integration step, the PlatformIO x4pro build succeeds, and the resulting image is inspected. Do not flash an unverified artifact.
