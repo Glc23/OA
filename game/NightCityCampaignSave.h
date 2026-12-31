@@ -56,13 +56,13 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   if (!end || *end!='\0' || stored!=saveChecksum(data.substr(0,marker))) return false;
   std::vector<std::string> fields;
   size_t start=0;
-  while (start<=marker) {
+  while (start<=marker && fields.size()<25) {
     const size_t next=data.find('|',start);
     if (next==std::string::npos || next>marker) { fields.push_back(data.substr(start,marker-start)); break; }
     fields.push_back(data.substr(start,next-start));
     start=next+1;
   }
-  if (fields.size()!=26 || fields[0]!="NCR2") return false;
+  if (fields.size()!=25 || fields[0]!="NCR2") return false;
   int v[23]={};
   for (size_t i=0;i<23;++i) {
     char* p=nullptr; const long n=std::strtol(fields[i+1].c_str(),&p,10);
