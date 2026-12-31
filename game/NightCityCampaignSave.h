@@ -8,7 +8,7 @@
 
 namespace nightcity {
 struct CampaignSave {
-  int version=3;
+  int version=4;
   int screen=0, role=0, hp=30, armor=7, ammo=8, eddies=120, rep=0;
   int clue=0, turn=0, enemyHp=18, enemyArmor=7, medkits=1;
   bool alarm=false, finished=false;
@@ -22,6 +22,8 @@ struct CampaignSave {
   int playerStats[10]={5,5,5,5,5,5,5,5,5,5};
   int enemyStats[10]={5,5,5,5,5,5,5,5,5,5};
   uint16_t playerBodyInjuries=0, playerHeadInjuries=0, enemyBodyInjuries=0, enemyHeadInjuries=0;
+  int playerSkills[10]={0,0,0,0,0,0,0,0,0,0};
+  int enemySkills[10]={0,0,0,0,0,0,0,0,0,0};
   std::string log;
 };
 inline uint32_t saveChecksum(const std::string& value) {
@@ -30,7 +32,7 @@ inline uint32_t saveChecksum(const std::string& value) {
   return hash;
 }
 inline std::string encodeCampaignSave(const CampaignSave& s) {
-  std::string p="NCR3";
+  std::string p="NCR4";
   const int base[]={s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
     s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0,s.combatRound,s.combatPhase,
     s.playerMoveRemaining,s.enemyMoveRemaining,s.playerInitiative,s.enemyInitiative,
@@ -44,6 +46,8 @@ inline std::string encodeCampaignSave(const CampaignSave& s) {
   p+="|"+std::to_string(s.enemyBodyInjuries)+"|"+std::to_string(s.enemyHeadInjuries);
   for(int v:s.playerStats) p+="|"+std::to_string(v);
   for(int v:s.enemyStats) p+="|"+std::to_string(v);
+  for(int v:s.playerSkills) p+="|"+std::to_string(v);
+  for(int v:s.enemySkills) p+="|"+std::to_string(v);
   p+="|";
   for(unsigned char ch:s.log) {
     if(ch=='%') p+="%25"; else if(ch=='\n') p+="%0A"; else if(ch=='\r') p+="%0D";
@@ -65,11 +69,11 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(next==std::string::npos||next>checksumAt) next=checksumAt;
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
-  // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
-  if(f.size()==54) f.push_back("");
-  if(f.size()!=55 || f[0]!="NCR3") return false;
-  long long v[53]={};
-  for(size_t i=1;i<54;++i) {
+  // NCR4 adds ten player and ten NPC skill ranks after the stat blocks.
+  if(f.size()==64) f.push_back("");
+  if(f.size()!=65 || f[0]!="NCR4") return false;
+  long long v[63]={};
+  for(size_t i=1;i<64;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
     if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
@@ -97,7 +101,12 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(v[33+i]<0||v[33+i]>10||v[43+i]<0||v[43+i]>10) return false;
     s.playerStats[i]=static_cast<int>(v[33+i]); s.enemyStats[i]=static_cast<int>(v[43+i]);
   }
-  const std::string& encoded=f[54];
+  for(int i=0;i<10;++i) {
+    if(v[53+i]<0||v[53+i]>10||v[63+i]<0||v[63+i]>10) return false;
+    s.playerSkills[i]=static_cast<int>(v[53+i]);
+    s.enemySkills[i]=static_cast<int>(v[63+i]);
+  }
+  const std::string& encoded=f[64];
   for(size_t i=0;i<encoded.size();++i) {
     if(encoded[i]=='%'&&i+2<encoded.size()) {
       const std::string code=encoded.substr(i,3);
