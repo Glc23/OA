@@ -155,11 +155,11 @@ struct RangedAttackResult {
 };
 inline RangedAttackResult resolveRangedAttack(Dice& dice, Weapon weapon, Range range,
     int attackerRef, int weaponSkill, Combatant& target, int targetRef,
-    int targetDex, int evasionSkill, bool defenderChoosesDodge) {
+    int targetDex, int evasionSkill, bool defenderChoosesDodge, int attackModifier=0) {
   RangedAttackResult result;
   result.dv=rangedDv(weapon,range);
   if(result.dv<0) return result;
-  result.attackRoll=attackerRef+weaponSkill+dice.d10();
+  result.attackRoll=attackerRef+weaponSkill+dice.d10()+attackModifier;
   if(defenderChoosesDodge && targetRef>=8) {
     result.defenderRoll=targetDex+evasionSkill+dice.d10();
     result.hit=result.attackRoll>result.defenderRoll;
