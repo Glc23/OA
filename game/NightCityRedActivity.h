@@ -27,6 +27,7 @@ class NightCityRedActivity final : public Activity {
   int playerDeathSavePenalty_=0, enemyDeathSavePenalty_=0;
   bool playerDead_=false, enemyDead_=false;
   bool playerActsFirst_ = true, initiativeRolled_ = false;
+  bool pendingNoActionNextTurn_=false, pendingNoMoveNextTurn_=false;
   nightcity::Dice dice_{0xC0FFEEu};
   nightcity::CombatRound combatRound_{5,true};
   bool alarm_ = false, finished_ = false;
