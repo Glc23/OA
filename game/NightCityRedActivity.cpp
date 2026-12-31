@@ -165,6 +165,16 @@ void NightCityRedActivity::enemyTurn() {
   }
   const bool over = playerDead_ || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
+  if(screen_==Screen::Combat && combatRound_.phase==nightcity::CombatPhase::PlayerTurn && hp_<=0 && !playerDead_) {
+    nightcity::Combatant dying;
+    dying.hp=hp_; dying.dead=playerDead_; dying.deathSavePenalty=playerDeathSavePenalty_;
+    const bool survived=nightcity::deathSave(dice_,playerStats_.body,dying);
+    playerDeathSavePenalty_=dying.deathSavePenalty; playerDead_=dying.dead;
+    char deathLine[96];
+    std::snprintf(deathLine,sizeof(deathLine),"Спасбросок BODY %d: %s, штраф %d.",
+      playerStats_.body,survived?"выжил":"провален",playerDeathSavePenalty_);
+    append(deathLine);
+  }
   checkCombatEnd();
 }
 void NightCityRedActivity::finishPlayerTurn() {
