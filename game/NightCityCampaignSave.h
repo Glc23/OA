@@ -78,7 +78,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   for(int i=1;i<=numericCount;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
-    if(!e||*e!='\\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
+    if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
   }
   if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
      v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
