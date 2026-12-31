@@ -150,10 +150,10 @@ void NightCityRedActivity::choose(int row) {
           if(!success) append(attempted?"Стабилизация не удалась: проверка не достигла СЛ.":"Нет навыка First Aid или Paramedic для стабилизации.");
         } else {
           bool treated=false;
-          const nightcity::MedicalSkill med[]={nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Surgery,nightcity::MedicalSkill::FirstAid};
-          const nightcity::SkillId ids[]={nightcity::SkillId::Paramedic,nightcity::SkillId::Surgery,nightcity::SkillId::FirstAid};
-          const bool quick[]={true,false,true};
-          for(int i=0;i<3&&!treated;++i) {
+          const nightcity::MedicalSkill med[]={nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Paramedic,nightcity::MedicalSkill::Surgery,nightcity::MedicalSkill::FirstAid};
+          const nightcity::SkillId ids[]={nightcity::SkillId::Paramedic,nightcity::SkillId::Paramedic,nightcity::SkillId::Surgery,nightcity::SkillId::FirstAid};
+          const bool quick[]={true,false,false,true};
+          for(int i=0;i<4&&!treated;++i) {
             if(nightcity::skillRank(playerSkills_,ids[i])<=0) continue;
             for(int head=0;head<2&&!treated;++head) {
               const uint16_t mask=head?playerInjuries_.headMask:playerInjuries_.bodyMask;
