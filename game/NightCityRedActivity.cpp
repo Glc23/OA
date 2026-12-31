@@ -410,7 +410,7 @@ void NightCityRedActivity::loop() {
   if (mappedInput.tapWasHeldLong()) {
     int topic=-1;
     switch(screen_) {
-      case Screen::Menu: if(y>=170&&y<225) topic=17; else if(y<280) topic=18; else if(y<335) topic=19; else if(y<390) topic=20; else if(y<445) topic=21; else if(y<500) topic=22; else if(y<555) topic=23; break;
+      case Screen::Menu: topic=(y>=170&&y<555)?24+(y-170)/55:-1; break;
       case Screen::Settings: topic=24; break;
       case Screen::Intro: topic=25; break;
       case Screen::Briefing: topic=26; break;
@@ -435,7 +435,7 @@ void NightCityRedActivity::loop() {
     case Screen::Menu:
       if(y>=170 && y<555) {
         const int row=(y-170)/55;
-        if(x>405) { infoTopic_=17+row; infoReturnScreen_=screen_; screen_=Screen::Info; }
+        if(x>405) { infoTopic_=24+row; infoReturnScreen_=screen_; screen_=Screen::Info; }
         else choose(row);
       }
       break;
@@ -647,7 +647,14 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Здесь изложена цель контракта.","Нужно вернуть украденный чип.","Далее выберите способ проникновения."},
         {"Первая страница карточки игрока.","Показывает роль, ресурсы и характеристики.","Травмы и штрафы тоже учитываются."},
         {"Вторая страница карточки игрока.","Здесь показаны ранги навыков.","Ранг добавляется к подходящим проверкам."},
-        {"Краткий справочник по Cyberpunk RED.","Листайте разделы кнопками ВВЕРХ и ВНИЗ.","Формулы и пороги приведены по книге правил."}
+        {"Краткий справочник по Cyberpunk RED.","Листайте разделы кнопками ВВЕРХ и ВНИЗ.","Формулы и пороги приведены по книге правил."},
+        {"Начать новую кампанию с нуля.","Текущий прогресс будет заменён.","Используйте сохранение, если хотите вернуться позже."},
+        {"Продолжить текущую кампанию.","Открывается последний игровой этап.","Если сохранения нет, начните новую игру."},
+        {"Открыть карточку персонажа.","Здесь характеристики, ресурсы и травмы.","Вторая страница содержит навыки."},
+        {"Сохранить текущий прогресс.","Состояние кампании записывается на устройство.","Автосохранение также работает после действий."},
+        {"Загрузить сохранённую кампанию.","Текущее состояние будет заменено.","Повреждённое сохранение не загрузится."},
+        {"Открыть настройки игры.","Сейчас здесь можно сменить язык.","Удерживайте пункт для этой справки."},
+        {"Открыть краткий справочник правил.","Здесь собраны основные механики.","Полные правила — в книге Cyberpunk RED."}
       };
       const char* en[][3]={
         {"Solo is a combat specialist.","Strong in tactics and firefights.","The role helps in combat."},
@@ -673,7 +680,14 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"This screen explains the contract goal.","Recover the stolen chip.","Choose an approach next."},
         {"First page of the player card.","Shows role, resources and attributes.","Injuries and penalties are included."},
         {"Second page of the player card.","Lists all skill ranks.","Ranks add to relevant checks."},
-        {"A short Cyberpunk RED reference.","Use UP and DOWN to browse sections.","Formulas and thresholds follow the rulebook."}
+        {"A short Cyberpunk RED reference.","Use UP and DOWN to browse sections.","Formulas and thresholds follow the rulebook."},
+        {"Start a new campaign from the beginning.","Current progress will be replaced.","Save first if you want to return later."},
+        {"Continue the current campaign.","The latest game stage is restored.","If there is no save, start a new game."},
+        {"Open the player character card.","Review attributes, resources and injuries.","The second page lists skills."},
+        {"Save current progress.","Campaign state is written to device storage.","Automatic saving also runs after actions."},
+        {"Load a saved campaign.","The current state will be replaced.","A damaged save cannot be loaded."},
+        {"Open game settings.","You can currently change the language.","Hold this item to show this help."},
+        {"Open the short rules reference.","It summarizes the core mechanics.","Full rules are in the Cyberpunk RED book."}
       };
       for(int i=0;i<3;++i) renderer.drawText(textFont,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
       renderer.drawText(textFont,14,710,language_?"НАЗАД":"BACK",true);
