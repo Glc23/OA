@@ -495,111 +495,112 @@ void NightCityRedActivity::render(RenderLock&&) {
   switch(screen_) {
     case Screen::Menu:
       renderer.drawText(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
-      renderer.drawText(toybox::kUiFontId,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
-      renderer.drawText(toybox::kUiFontId,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
-      renderer.drawText(toybox::kUiFontId,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
-      renderer.drawText(toybox::kUiFontId,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
-      renderer.drawText(toybox::kUiFontId,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
-      renderer.drawText(toybox::kUiFontId,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
-      renderer.drawText(toybox::kUiFontId,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
-      renderer.drawText(toybox::kUiFontId,14,590,"Tap an option to begin.",true);
-      renderer.drawText(toybox::kUiFontId,14,625,"BACK: return to shelf",true);
+      renderer.drawText(textFont,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
+      renderer.drawText(textFont,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
+      renderer.drawText(textFont,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
+      renderer.drawText(textFont,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
+      renderer.drawText(textFont,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
+      renderer.drawText(textFont,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
+      renderer.drawText(textFont,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
+      renderer.drawText(textFont,14,590,language_?"Коснитесь пункта или удерживайте для справки.":"Tap an option or hold for help.",true);
+      renderer.drawText(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
       break;
     case Screen::Character:
-      renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CARD",true);
+      renderer.drawText(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
       if (characterPage_ == 0) {
-        renderer.drawText(toybox::kUiFontId,14,118,"STATUS / PROGRESS",true);
+        renderer.drawText(textFont,14,118,language_?"СОСТОЯНИЕ / ПРОГРЕСС":"STATUS / PROGRESS",true);
         std::snprintf(line,sizeof(line),language_?"РОЛЬ: %s":"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
-        renderer.drawText(toybox::kUiFontId,14,158,line,true);
+        renderer.drawText(textFont,14,158,line,true);
         std::snprintf(line,sizeof(line),language_?"ПЗ %d/30  БР %d":"HP %d/30  SP %d",hp_,armor_);
-        renderer.drawText(toybox::kUiFontId,14,198,line,true);
+        renderer.drawText(textFont,14,198,line,true);
         std::snprintf(line,sizeof(line),language_?"ПАТР %d  АПТ %d":"AMMO %d  MED %d",ammo_,medkits_);
-        renderer.drawText(toybox::kUiFontId,14,238,line,true);
+        renderer.drawText(textFont,14,238,line,true);
         std::snprintf(line,sizeof(line),language_?"ЭБ %d  РЕП %d":"ED %d  REP %d",eddies_,rep_);
-        renderer.drawText(toybox::kUiFontId,14,278,line,true);
+        renderer.drawText(textFont,14,278,line,true);
         std::snprintf(line,sizeof(line),language_?"ХОД %d  УЛИКИ %d":"TURN %d  CLUES %d",turn_,clue_);
-        renderer.drawText(toybox::kUiFontId,14,318,line,true);
-        renderer.drawText(toybox::kUiFontId,14,366,"ATTRIBUTES",true);
-        std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
-        renderer.drawText(toybox::kUiFontId,14,406,line,true);
-        std::snprintf(line,sizeof(line),"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
-        renderer.drawText(toybox::kUiFontId,14,446,line,true);
-        std::snprintf(line,sizeof(line),"LUCK %d MOVE %d",playerStats_.luck,playerStats_.move);
-        renderer.drawText(toybox::kUiFontId,14,486,line,true);
-        std::snprintf(line,sizeof(line),"BODY %d EMP %d",playerStats_.body,playerStats_.emp);
-        renderer.drawText(toybox::kUiFontId,14,526,line,true);
+        renderer.drawText(textFont,14,318,line,true);
+        renderer.drawText(textFont,14,366,language_?"ХАРАКТЕРИСТИКИ":"ATTRIBUTES",true);
+        std::snprintf(line,sizeof(line),language_?"ИНТ %d РЕФ %d ЛОВ %d":"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
+        renderer.drawText(textFont,14,406,line,true);
+        std::snprintf(line,sizeof(line),language_?"ТЕХ %d ХЛАД %d ВОЛЯ %d":"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
+        renderer.drawText(textFont,14,446,line,true);
+        std::snprintf(line,sizeof(line),language_?"УДАЧА %d СКО %d":"LUCK %d MOVE %d",playerStats_.luck,playerStats_.move);
+        renderer.drawText(textFont,14,486,line,true);
+        std::snprintf(line,sizeof(line),language_?"ТЕЛО %d ЭМП %d":"BODY %d EMP %d",playerStats_.body,playerStats_.emp);
+        renderer.drawText(textFont,14,526,line,true);
         std::snprintf(line,sizeof(line),language_?"ШТРАФ СПАСБРОСКА %d":"DEATH SAVE PENALTY %d",playerDeathSavePenalty_);
-        renderer.drawText(toybox::kUiFontId,14,566,line,true);
+        renderer.drawText(textFont,14,566,line,true);
         std::snprintf(line,sizeof(line),language_?"ТРАВМЫ Т:%u Г:%u":"INJURY B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
-        renderer.drawText(toybox::kUiFontId,14,606,line,true);
+        renderer.drawText(textFont,14,606,line,true);
       } else {
-        renderer.drawText(toybox::kUiFontId,14,118,"SKILLS / RANK",true);
+        renderer.drawText(textFont,14,118,language_?"НАВЫКИ / УРОВЕНЬ":"SKILLS / RANK",true);
         const char* names[]={"HANDGUN","SHOULDER ARMS","AUTOFIRE","BRAWLING","MELEE","EVASION","ATHLETICS","STEALTH","PERCEPTION","CONCENTRATION","FIRST AID","PARAMEDIC","SURGERY"};
         const int ranks[]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
         for (int i=0;i<13;++i) {
           std::snprintf(line,sizeof(line),"%s  %d",names[i],ranks[i]);
-          renderer.drawText(toybox::kUiFontId,14,158+i*38,line,true);
+          renderer.drawText(textFont,14,158+i*38,line,true);
         }
       }
-      renderer.drawText(toybox::kUiFontId,14,660,characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE",true);
-      renderer.drawText(toybox::kUiFontId,14,714,"BACK TO MENU",true);
+      renderer.drawText(textFont,14,660,language_?(characterPage_==0?"ВНИЗ: НАВЫКИ":"ВВЕРХ: СОСТОЯНИЕ"):(characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE"),true);
+      renderer.drawText(textFont,14,714,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Intro:
-      renderer.drawText(toybox::kUiFontId,14,105,"CAMPAIGN INTRO",true);
-      renderer.drawText(toybox::kUiFontId,14,170,"NIGHT CITY / 2077",true);
-      renderer.drawText(toybox::kUiFontId,14,220,"A stolen chip. A bad deal.",true);
-      renderer.drawText(toybox::kUiFontId,14,270,"One contract. Your choice.",true);
-      renderer.drawText(toybox::kUiFontId,14,360,"TAP TO CREATE CHARACTER",true);
+      renderer.drawText(textFont,14,105,language_?"НАЧАЛО КАМПАНИИ":"CAMPAIGN INTRO",true);
+      renderer.drawText(textFont,14,170,"NIGHT CITY / 2077",true);
+      renderer.drawText(textFont,14,220,language_?"Украденный чип. Опасная сделка.":"A stolen chip. A bad deal.",true);
+      renderer.drawText(textFont,14,270,language_?"Один контракт. Твой выбор.":"One contract. Your choice.",true);
+      renderer.drawText(textFont,14,360,language_?"КОСНИТЕСЬ, ЧТОБЫ СОЗДАТЬ ГЕРОЯ":"TAP TO CREATE CHARACTER",true);
       break;
     case Screen::Role:
-      renderer.drawText(toybox::kUiFontId,14,88,language_?"ВЫБЕРИТЕ РОЛЬ":"CHOOSE YOUR ROLE",true);
-      renderer.drawText(toybox::kUiFontId,20,190,language_?"СОЛО - БОЕЦ [?]":"SOLO - COMBAT [?]",true);
-      renderer.drawText(toybox::kUiFontId,20,250,language_?"НЕТРАННЕР [?]":"NETRUNNER [?]",true);
-      renderer.drawText(toybox::kUiFontId,20,310,language_?"ТЕХНИК [?]":"TECH [?]",true);
-      renderer.drawText(toybox::kUiFontId,20,370,language_?"МЕДТЕХ [?]":"MEDTECH [?]",true);
-      renderer.drawText(toybox::kUiFontId,20,430,language_?"ФИКСЕР [?]":"FIXER [?]",true);
+      renderer.drawText(textFont,14,88,language_?"ВЫБЕРИТЕ РОЛЬ":"CHOOSE YOUR ROLE",true);
+      renderer.drawText(textFont,20,190,language_?"СОЛО - БОЕЦ [?]":"SOLO - COMBAT [?]",true);
+      renderer.drawText(textFont,20,250,language_?"НЕТРАННЕР [?]":"NETRUNNER [?]",true);
+      renderer.drawText(textFont,20,310,language_?"ТЕХНИК [?]":"TECH [?]",true);
+      renderer.drawText(textFont,20,370,language_?"МЕДТЕХ [?]":"MEDTECH [?]",true);
+      renderer.drawText(textFont,20,430,language_?"ФИКСЕР [?]":"FIXER [?]",true);
       break;
     case Screen::Briefing:
-      renderer.drawText(toybox::kUiFontId,14,110,"MISSION BRIEFING",true);
-      renderer.drawText(toybox::kUiFontId,14,190,"Recover the stolen chip.",true);
-      renderer.drawText(toybox::kUiFontId,14,240,"Warehouse: Tiger Claws.",true);
-      renderer.drawText(toybox::kUiFontId,14,350,"TAP TO PICK AN APPROACH",true);
+      renderer.drawText(textFont,14,110,language_?"ЗАДАНИЕ":"MISSION BRIEFING",true);
+      renderer.drawText(textFont,14,190,language_?"Верните украденный чип.":"Recover the stolen chip.",true);
+      renderer.drawText(textFont,14,240,language_?"Склад банды «Тигриные когти».":"Warehouse: Tiger Claws.",true);
+      renderer.drawText(textFont,14,350,language_?"ВЫБЕРИТЕ СПОСОБ ДЕЙСТВИЙ":"TAP TO PICK AN APPROACH",true);
       break;
     case Screen::Choice:
-      renderer.drawText(toybox::kUiFontId,14,100,language_?"ВЫБЕРИТЕ ПОДХОД":"CHOOSE APPROACH",true);
-      renderer.drawText(toybox::kUiFontId,14,210,language_?"1. ПРОНИКНУТЬ [?]":"1. SNEAK IN [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,280,language_?"2. ПОДКУПИТЬ [?]":"2. BRIBE GUARDS [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,350,language_?"3. ВЗЛОМАТЬ [?]":"3. HACK TERMINAL [?]",true);
+      renderer.drawText(textFont,14,100,language_?"ВЫБЕРИТЕ ПОДХОД":"CHOOSE APPROACH",true);
+      renderer.drawText(textFont,14,210,language_?"1. ПРОНИКНУТЬ [?]":"1. SNEAK IN [?]",true);
+      renderer.drawText(textFont,14,280,language_?"2. ПОДКУПИТЬ [?]":"2. BRIBE GUARDS [?]",true);
+      renderer.drawText(textFont,14,350,language_?"3. ВЗЛОМАТЬ [?]":"3. HACK TERMINAL [?]",true);
       break;
     case Screen::Combat:
-      renderer.drawText(toybox::kUiFontId,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
+      renderer.drawText(textFont,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
       std::snprintf(line,sizeof(line),language_?"ВЫ %dПЗ  ВРАГ %dПЗ":"YOU %dHP  FOE %dHP",hp_,enemyHp_);
-      renderer.drawText(toybox::kUiFontId,14,120,line,true);
+      renderer.drawText(textFont,14,120,line,true);
       std::snprintf(line,sizeof(line),language_?"РАУНД %d  ТРЕВОГА %s":"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
-      renderer.drawText(toybox::kUiFontId,14,162,line,true);
+      renderer.drawText(textFont,14,162,line,true);
       std::snprintf(line,sizeof(line),language_?"ХОДЬБА %dм  ДЕЙСТВИЕ %s":"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?(language_?"ЕСТЬ":"READY"):(language_?"ИЗРАСХ.":"USED"));
-      renderer.drawText(toybox::kUiFontId,14,204,line,true);
-      renderer.drawText(toybox::kUiFontId,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
-      renderer.drawText(toybox::kUiFontId,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
+      renderer.drawText(textFont,14,204,line,true);
+      renderer.drawText(textFont,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
+      renderer.drawText(textFont,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
+      renderer.drawText(textFont,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
+      renderer.drawText(textFont,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
+      renderer.drawText(textFont,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
+      renderer.drawText(textFont,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
+      renderer.drawText(textFont,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
+      renderer.drawText(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
+      renderer.drawText(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
       break;
     case Screen::Settings:
-      renderer.drawText(toybox::kUiFontId,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
-      renderer.drawText(toybox::kUiFontId,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
-      renderer.drawText(toybox::kUiFontId,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
-      renderer.drawText(toybox::kUiFontId,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      renderer.drawText(textFont,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
+      renderer.drawText(textFont,14,320,language_?"Удерживайте пункт для справки.":"Hold an item for help.",true);
+      renderer.drawText(textFont,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
+      renderer.drawText(textFont,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
+      renderer.drawText(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Rules: {
-      renderer.drawText(toybox::kUiFontId,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
+      renderer.drawText(textFont,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
       const char* ruTitles[]={"Проверки действий","Бой и ходы","Ранения и лечение","Роли и развитие"};
       const char* enTitles[]={"Skill checks","Combat and turns","Wounds and healing","Roles and progress"};
-      renderer.drawText(toybox::kUiFontId,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
+      renderer.drawText(textFont,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
       const char* ru[][5]={
         {"Бросок: 1d10 + ХАР + навык","Сравните итог со сложностью (СЛ)","Итог не ниже СЛ означает успех","Рефери определяет последствия","Удача может изменить результат"},
         {"В начале боя бросьте инициативу","В ход доступны движение и действие","Движение обычно: СКО × 2 метра","Атака зависит от дистанции и защиты","Укрытие и броня снижают урон"},
@@ -612,14 +613,14 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Wound state depends on remaining HP","Seriously wounded: −2 to actions","Mortally wounded: −4 and death saves","Fail a death save and you die","Stabilization needs a medical check"},
         {"A role grants a special ability","Stats describe basic capabilities","Skills add to relevant checks","Gear affects survival","Rewards advance the campaign"}
       };
-      for(int i=0;i<5;++i) renderer.drawText(toybox::kUiFontId,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
-      renderer.drawText(toybox::kUiFontId,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
-      renderer.drawText(toybox::kUiFontId,14,650,language_?"ВВЕРХ: ПРЕДЫДУЩАЯ":"UP: PREVIOUS",true);
-      renderer.drawText(toybox::kUiFontId,14,710,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      for(int i=0;i<5;++i) renderer.drawText(textFont,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
+      renderer.drawText(textFont,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
+      renderer.drawText(textFont,14,650,language_?"ВВЕРХ: ПРЕДЫДУЩАЯ":"UP: PREVIOUS",true);
+      renderer.drawText(textFont,14,710,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     }
     case Screen::Info: {
-      renderer.drawText(toybox::kUiFontId,14,90,language_?"СПРАВКА":"HELP",true);
+      renderer.drawText(textFont,14,90,language_?"СПРАВКА":"HELP",true);
       const char* ru[][3]={
         {"Соло — боевой специалист.","Силен в тактике и перестрелках.","Роль помогает в бою."},
         {"Нетраннер — сетевой хакер.","Работает с цифровыми системами.","Сети требуют отдельной механики."},
@@ -637,7 +638,14 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Перезарядка заполняет магазин.","Тратит основное действие.","Повреждённой рукой не перезарядить."},
         {"Завершите ход и передайте его врагу.","Неиспользованные действия пропадают.","Новый раунд идёт по инициативе."},
         {"Медпроверки лечат травмы.","Первая помощь стабилизирует.","Некоторые травмы лечит хирург."},
-        {"Здесь показаны события кампании.","Журнал помогает следить за исходами.","Старые записи могут исчезать."}
+        {"Здесь показаны события кампании.","Журнал помогает следить за исходами.","Старые записи могут исчезать."},
+        {"Главное меню управляет кампанией.","Новая игра начинает контракт с нуля.","Продолжить возвращает к текущему этапу."},
+        {"Здесь выбирается язык интерфейса.","Переключение сохраняется на устройстве.","Изменение применяется сразу."},
+        {"Это вступление к кампании.","Оно задаёт место и завязку истории.","Нажмите, чтобы создать персонажа."},
+        {"Здесь изложена цель контракта.","Нужно вернуть украденный чип.","Далее выберите способ проникновения."},
+        {"Первая страница карточки игрока.","Показывает роль, ресурсы и характеристики.","Травмы и штрафы тоже учитываются."},
+        {"Вторая страница карточки игрока.","Здесь показаны ранги навыков.","Ранг добавляется к подходящим проверкам."},
+        {"Краткий справочник по Cyberpunk RED.","Листайте разделы кнопками ВВЕРХ и ВНИЗ.","Формулы и пороги приведены по книге правил."}
       };
       const char* en[][3]={
         {"Solo is a combat specialist.","Strong in tactics and firefights.","The role helps in combat."},
@@ -656,18 +664,25 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Reload restores the magazine.","It consumes your standard action.","A disabled hand prevents reloading."},
         {"End your turn and pass to the enemy.","Unused actions are lost.","The next round follows initiative."},
         {"Medical checks treat injuries.","First Aid or Paramedic can stabilize.","Some injuries need surgery."},
-        {"Review recent campaign events.","Use the log to follow outcomes.","Older entries may scroll away."}
+        {"Review recent campaign events.","Use the log to follow outcomes.","Older entries may scroll away."},
+        {"The main menu manages the campaign.","New Game starts a fresh contract.","Continue returns to the current stage."},
+        {"Choose the interface language here.","The selection is saved on the device.","Changes apply immediately."},
+        {"This is the campaign introduction.","It establishes the setting and premise.","Tap to create your character."},
+        {"This screen explains the contract goal.","Recover the stolen chip.","Choose an approach next."},
+        {"First page of the player card.","Shows role, resources and attributes.","Injuries and penalties are included."},
+        {"Second page of the player card.","Lists all skill ranks.","Ranks add to relevant checks."},
+        {"A short Cyberpunk RED reference.","Use UP and DOWN to browse sections.","Formulas and thresholds follow the rulebook."}
       };
-      for(int i=0;i<3;++i) renderer.drawText(toybox::kUiFontId,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
-      renderer.drawText(toybox::kUiFontId,14,710,language_?"НАЗАД":"BACK",true);
+      for(int i=0;i<3;++i) renderer.drawText(textFont,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
+      renderer.drawText(textFont,14,710,language_?"НАЗАД":"BACK",true);
       break;
     }
     case Screen::Result:
-      renderer.drawText(toybox::kUiFontId,14,150,finished_?"CONTRACT COMPLETE":"CONTRACT FAILED",true);
-      renderer.drawText(toybox::kUiFontId,14,230,"TAP TO RETURN TO MENU",true);
+      renderer.drawText(textFont,14,150,finished_?"CONTRACT COMPLETE":"CONTRACT FAILED",true);
+      renderer.drawText(textFont,14,230,"TAP TO RETURN TO MENU",true);
       break;
     case Screen::Log:
-      renderer.drawText(toybox::kUiFontId,14,82,"EVENT LOG",true);
+      renderer.drawText(textFont,14,82,"EVENT LOG",true);
       // Draw a bounded tail of the log, one clipped line at a time.
       {
         size_t end=log_.size();
@@ -677,13 +692,13 @@ void NightCityRedActivity::render(RenderLock&&) {
           start=(start==std::string::npos)?0:start+1;
           std::string entry=log_.substr(start,end-start);
           if(entry.size()>23) entry=entry.substr(0,22)+"~";
-          renderer.drawText(toybox::kUiFontId,14,y,entry.c_str(),true);
+          renderer.drawText(textFont,14,y,entry.c_str(),true);
           if(start==0) break;
           end=start-1;
           y+=48;
         }
       }
-      renderer.drawText(toybox::kUiFontId,14,650,"TAP TO RETURN",true);
+      renderer.drawText(textFont,14,650,"TAP TO RETURN",true);
       break;
   }
   renderer.displayBuffer();
