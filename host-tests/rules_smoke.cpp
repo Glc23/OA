@@ -142,12 +142,14 @@ int main() {
 
   // Next-turn restrictions are persisted in NCR6 while legacy saves default them off.
   nightcity::CampaignSave restrictionSave;
-  restrictionSave.playerSkills[11]=4; restrictionSave.playerSkills[12]=3;\n  restrictionSave.pendingNoActionNextTurn=true;
+  restrictionSave.playerSkills[11]=4; restrictionSave.playerSkills[12]=3;
+  restrictionSave.pendingNoActionNextTurn=true;
   restrictionSave.pendingNoMoveNextTurn=true;
   const std::string restrictionEncoded=nightcity::encodeCampaignSave(restrictionSave);
   nightcity::CampaignSave restrictionDecoded;
   assert(nightcity::decodeCampaignSave(restrictionEncoded,restrictionDecoded));
-  assert(restrictionDecoded.pendingNoActionNextTurn && restrictionDecoded.pendingNoMoveNextTurn);\n  assert(restrictionDecoded.playerSkills[11]==4 && restrictionDecoded.playerSkills[12]==3);
+  assert(restrictionDecoded.pendingNoActionNextTurn && restrictionDecoded.pendingNoMoveNextTurn);
+  assert(restrictionDecoded.playerSkills[11]==4 && restrictionDecoded.playerSkills[12]==3);
 
   // Treatment DVs follow the critical injury table; successful permanent quick
   // fixes remove only injuries explicitly eligible for that treatment.
