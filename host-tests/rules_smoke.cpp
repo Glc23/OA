@@ -92,6 +92,11 @@ int main() {
   nightcity::CharacterStats stats;
   assert(stats.valid());
   stats.body=0; assert(!stats.valid());
+  nightcity::SkillRanks ranks;
+  assert(ranks.valid());
+  ranks.handgun=10; assert(ranks.valid());
+  ranks.firstAid=11; assert(!ranks.valid());
+  ranks.firstAid=0; ranks.evasion=-1; assert(!ranks.valid());
   nightcity::InjuryState injuries;
   nightcity::Combatant wounded; wounded.hp=0;
   assert(nightcity::recordCriticalInjury(wounded,injuries,true,9));
