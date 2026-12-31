@@ -1,0 +1,133 @@
+#include "NightCityRedActivity.h"
+#include <Memory.h>
+#include "../apps_local/ui/ToyboxFonts.h"
+#include "../apps_local/ui/ToyboxTheme.h"
+#include "../apps_local/Shelf.h"
+#include <cstdio>
+#include <cstdlib>
+
+std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInputManager& i) {
+  return makeUniqueNoThrow<NightCityRedActivity>(r, i);
+}
+void NightCityRedActivity::onEnter() {
+  Activity::onEnter();
+  toybox::ensureFonts(renderer);
+  screen_ = Screen::Intro;
+  requestUpdate();
+}
+void NightCityRedActivity::append(const char* s) {
+  if (!log_.empty()) log_ += "\n";
+  log_ += s;
+  if (log_.size() > 900) log_.erase(0, log_.find('\n') + 1);
+}
+void NightCityRedActivity::choose(int row) {
+  switch (screen_) {
+    case Screen::Intro:
+      screen_ = Screen::Role; break;
+    case Screen::Role:
+      role_ = row;
+      screen_ = Screen::Briefing;
+      append("Контракт: вернуть похищенный чип из склада «Тигров».");
+      break;
+    case Screen::Briefing:
+      screen_ = Screen::Choice; break;
+    case Screen::Choice:
+      if (row == 0) {
+        const int roll = 1 + (std::rand() % 10);
+        char b[80]; std::snprintf(b, sizeof(b), "Проверка скрытности: D10=%d, порог 6.", roll); append(b);
+        if (roll >= 6) { clue_++; eddies_ += 40; append("Успех: найден служебный вход, +40 эдди."); }
+        else { alarm_ = true; hp_ -= 4; append("Провал: тревога, получено 4 урона."); }
+        screen_ = Screen::Combat;
+      } else if (row == 1) {
+        eddies_ -= 30; ammo_--; enemyHp_ -= 8; alarm_ = true;
+        append("Подкуп охранника провалился; началась перестрелка.");
+        screen_ = Screen::Combat;
+      } else {
+        clue_++; append("Ты изучил терминал: найден код доступа."); screen_ = Screen::Combat;
+      }
+      break;
+    case Screen::Combat: {
+      if (row == 2 && medkits_ > 0) { medkits_--; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP."); }
+      else if (row == 0) {
+        const int roll = 1 + (std::rand() % 10);
+        if (roll + 2 >= 6) { enemyHp_ -= 8; ammo_--; append("Попадание: враг получает 8 урона."); }
+        else { ammo_--; append("Промах. Потрачен патрон."); }
+        if (enemyHp_ > 0) { hp_ -= alarm_ ? 5 : 3; append("Ответный огонь: потеря HP."); }
+      } else if (row == 1) {
+        if (clue_ > 0) { enemyHp_ -= 5; append("Использован код/улика: враг дезориентирован."); }
+        else { hp_ -= 2; append("Ты укрылся: получен лёгкий урон."); }
+      } else { screen_ = Screen::Log; break; }
+      if (hp_ <= 0 || enemyHp_ <= 0 || ammo_ <= 0) {
+        finished_ = enemyHp_ <= 0 && hp_ > 0;
+        if (finished_) { eddies_ += 180; rep_++; append("Контракт выполнен: +180 эдди, репутация +1."); }
+        else append("Контракт сорван. Нужна другая тактика.");
+        screen_ = Screen::Result;
+      }
+      break;
+    }
+    case Screen::Result:
+      hp_ = 30; armor_ = 7; ammo_ = 8; enemyHp_ = 18; medkits_ = 1; alarm_ = false; clue_ = 0; turn_++;
+      screen_ = Screen::Intro; break;
+    case Screen::Log:
+      screen_ = Screen::Combat; break;
+  }
+  requestUpdate();
+}
+void NightCityRedActivity::loop() {
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+  int x = 0, y = 0;
+  if (!mappedInput.wasScreenTapped(x, y)) return;
+  if (y < 95) { screen_ = Screen::Intro; requestUpdate(); return; }
+  choose(y < 260 ? 0 : y < 430 ? 1 : y < 610 ? 2 : 3);
+}
+void NightCityRedActivity::render(RenderLock&&) {
+  renderer.clearScreen();
+  const int w = renderer.getScreenWidth();
+  renderer.fillRect(0, 0, w, 62, true);
+  renderer.drawText(toybox::kDisplayFontId, 16, 18, "NIGHT CITY RED", false);
+  renderer.drawText(toybox::kUiFontId, 14, 78, "НОЧНОЙ КОНТРАКТ", true);
+  char stats[128];
+  std::snprintf(stats, sizeof(stats), "HP %d  БРОНЯ %d  ПАТРОНЫ %d", hp_, armor_, ammo_);
+  renderer.drawText(toybox::kUiFontId, 14, 112, stats, true);
+  std::snprintf(stats, sizeof(stats), "ЭДДИ %d  АПТЕЧКИ %d  РЕП %d", eddies_, medkits_, rep_);
+  renderer.drawText(toybox::kUiFontId, 14, 140, stats, true);
+  const char* lines[4] = {"Продолжить / выбрать", "Нажми нужную область экрана", "Журнал событий", "Назад"};
+  switch (screen_) {
+    case Screen::Intro:
+      renderer.drawText(toybox::kUiFontId, 14, 205, "Найт-Сити, 2077. Дождь смывает следы.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 245, "Тебе предлагают опасный контракт.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 315, "КОСНИСЬ ЭКРАНА, ЧТОБЫ НАЧАТЬ", true); break;
+    case Screen::Role:
+      renderer.drawText(toybox::kUiFontId, 14, 195, "ВЫБЕРИ РОЛЬ (касание строки)", true);
+      renderer.drawText(toybox::kUiFontId, 24, 245, "SOLO — боец", true);
+      renderer.drawText(toybox::kUiFontId, 24, 300, "NETRUNNER — взлом", true);
+      renderer.drawText(toybox::kUiFontId, 24, 355, "TECH — техника", true);
+      renderer.drawText(toybox::kUiFontId, 24, 410, "MEDTECH — лечение", true);
+      renderer.drawText(toybox::kUiFontId, 24, 465, "FIXER — связи", true); break;
+    case Screen::Briefing:
+      renderer.drawText(toybox::kUiFontId, 14, 205, "ЦЕЛЬ: вернуть украденный чип.", true);
+      renderer.drawText(toybox::kUiFontId, 14, 250, "Склад охраняется бандой «Тигры».", true);
+      renderer.drawText(toybox::kUiFontId, 14, 310, "КОСНИСЬ ДЛЯ ВЫБОРА ПОДХОДА", true); break;
+    case Screen::Choice:
+      renderer.drawText(toybox::kUiFontId, 14, 205, "1. Пробраться скрытно (D10)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "2. Подкупить охрану (30 эдди)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 345, "3. Взломать терминал", true); break;
+    case Screen::Combat:
+      std::snprintf(stats, sizeof(stats), "ВРАГ: %d HP  ТРЕВОГА: %s", enemyHp_, alarm_ ? "ДА" : "НЕТ");
+      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);
+      renderer.drawText(toybox::kUiFontId, 14, 245, "1. Выстрел (D10 + бонус)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 315, "2. Тактика / улика", true);
+      renderer.drawText(toybox::kUiFontId, 14, 385, "3. Использовать аптечку", true);
+      renderer.drawText(toybox::kUiFontId, 14, 455, "4. Журнал событий", true); break;
+    case Screen::Result:
+      renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "КОНТРАКТ ВЫПОЛНЕН" : "КОНТРАКТ ПРОВАЛЕН", true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "Коснись экрана для новой попытки.", true); break;
+    case Screen::Log:
+      renderer.drawText(toybox::kUiFontId, 14, 195, "ЖУРНАЛ (касание возвращает в бой)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 245, log_.c_str(), true); break;
+  }
+  renderer.drawRect(8, 670, w - 16, 100, true);
+  renderer.drawText(toybox::kUiFontId, 18, 690, lines[0], true);
+  renderer.drawText(toybox::kUiFontId, 18, 730, lines[1], true);
+  renderer.displayBuffer();
+}
