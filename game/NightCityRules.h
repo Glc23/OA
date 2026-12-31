@@ -317,7 +317,9 @@ inline int skillRank(const SkillRanks& s, SkillId id) {
     case SkillId::Stealth:return s.stealth;
     case SkillId::Perception:return s.perception;
     case SkillId::Concentration:return s.concentration;
-    case SkillId::FirstAid:return s.firstAid;\n    case SkillId::Paramedic:return s.paramedic;\n    case SkillId::Surgery:return s.surgery;
+    case SkillId::FirstAid:return s.firstAid;
+    case SkillId::Paramedic:return s.paramedic;
+    case SkillId::Surgery:return s.surgery;
   }
   return 0;
 }
