@@ -411,11 +411,11 @@ void NightCityRedActivity::loop() {
     int topic=-1;
     switch(screen_) {
       case Screen::Menu: topic=(y>=170&&y<555)?24+(y-170)/55:-1; break;
-      case Screen::Settings: topic=24; break;
-      case Screen::Intro: topic=25; break;
-      case Screen::Briefing: topic=26; break;
-      case Screen::Character: topic=(characterPage_==0)?27:28; break;
-      case Screen::Rules: topic=29; break;
+      case Screen::Settings: topic=18; break;
+      case Screen::Intro: topic=19; break;
+      case Screen::Briefing: topic=20; break;
+      case Screen::Character: topic=(characterPage_==0)?21:22; break;
+      case Screen::Rules: topic=23; break;
       case Screen::Role:
         if(y>=180&&y<245) topic=0; else if(y<310) topic=1; else if(y<375) topic=2; else if(y<440) topic=3; else if(y<505) topic=4;
         break;
@@ -440,22 +440,24 @@ void NightCityRedActivity::loop() {
       }
       break;
     case Screen::Character:
-      if(y>=700) choose(0);
+      if(y<145 && x>405) { infoTopic_=(characterPage_==0)?21:22; infoReturnScreen_=screen_; screen_=Screen::Info; }
+      else if(y>=700) choose(0);
       else if(y>=620) choose(1);
       break;
     case Screen::Settings:
       if(y>=170 && y<300) {
-        if(x>405) { infoTopic_=24; infoReturnScreen_=screen_; screen_=Screen::Info; }
+        if(x>405) { infoTopic_=18; infoReturnScreen_=screen_; screen_=Screen::Info; }
         else choose(0);
       } else if(y>=680) choose(1);
       break;
     case Screen::Rules:
-      if(y>=680) choose(2);
+      if(y<170 && x>405) { infoTopic_=23; infoReturnScreen_=screen_; screen_=Screen::Info; }
+      else if(y>=680) choose(2);
       else if(y>=600) choose(0);
       else if(y>=540) choose(1);
       break;
     case Screen::Info: choose(0); break;
-    case Screen::Intro: choose(0); break;
+    case Screen::Intro: if(x>405) { infoTopic_=19; infoReturnScreen_=screen_; screen_=Screen::Info; } else choose(0); break;
     case Screen::Role:
       if(y>=180 && y<245) { if(x>405){infoTopic_=0;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(0); }
       else if(y>=245 && y<310) { if(x>405){infoTopic_=1;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(1); }
@@ -463,7 +465,7 @@ void NightCityRedActivity::loop() {
       else if(y>=375 && y<440) { if(x>405){infoTopic_=3;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(3); }
       else if(y>=440 && y<505) { if(x>405){infoTopic_=4;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(4); }
       break;
-    case Screen::Briefing: choose(0); break;
+    case Screen::Briefing: if(x>405) { infoTopic_=20; infoReturnScreen_=screen_; screen_=Screen::Info; } else choose(0); break;
     case Screen::Choice:
       if(y>=185 && y<250) { if(x>405){infoTopic_=5;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(0); }
       else if(y>=250 && y<320) { if(x>405){infoTopic_=6;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(1); }
@@ -508,6 +510,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
       break;
     case Screen::Character:
+      renderer.drawText(textFont,438,78,"?",true);
       renderer.drawText(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
       if (characterPage_ == 0) {
         renderer.drawText(textFont,14,118,language_?"СОСТОЯНИЕ / ПРОГРЕСС":"STATUS / PROGRESS",true);
@@ -549,6 +552,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,714,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Intro:
+      renderer.drawText(textFont,438,105,"?",true);
       renderer.drawText(textFont,14,105,language_?"НАЧАЛО КАМПАНИИ":"CAMPAIGN INTRO",true);
       renderer.drawText(textFont,14,170,"NIGHT CITY / 2077",true);
       renderer.drawText(textFont,14,220,language_?"Украденный чип. Опасная сделка.":"A stolen chip. A bad deal.",true);
@@ -564,6 +568,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,20,430,language_?"ФИКСЕР [?]":"FIXER [?]",true);
       break;
     case Screen::Briefing:
+      renderer.drawText(textFont,438,110,"?",true);
       renderer.drawText(textFont,14,110,language_?"ЗАДАНИЕ":"MISSION BRIEFING",true);
       renderer.drawText(textFont,14,190,language_?"Верните украденный чип.":"Recover the stolen chip.",true);
       renderer.drawText(textFont,14,240,language_?"Склад банды «Тигриные когти».":"Warehouse: Tiger Claws.",true);
@@ -602,6 +607,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Rules: {
+      renderer.drawText(textFont,438,82,"?",true);
       renderer.drawText(textFont,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
       const char* ruTitles[]={"Проверки действий","Бой и ходы","Ранения и лечение","Роли и развитие"};
       const char* enTitles[]={"Skill checks","Combat and turns","Wounds and healing","Roles and progress"};
