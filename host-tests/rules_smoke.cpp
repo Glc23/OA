@@ -126,6 +126,7 @@ int main() {
   assert(round.round==2 && round.phase==nightcity::CombatPhase::PlayerTurn);
   assert(round.player.movementRemaining==10 && round.player.standardAvailable);
   nightcity::CombatRound runRound(5,true);
+  assert(!runRound.playerRun());
   assert(runRound.playerMoveMetres(2));
   assert(runRound.playerRun());
   assert(runRound.player.movementRemaining==18);
