@@ -68,7 +68,9 @@ int main() {
   const auto injury=nightcity::rollCriticalInjury(dice);
   assert(injury.die1>=1 && injury.die1<=6 && injury.die2>=1 && injury.die2<=6);
   assert(injury.total==injury.die1+injury.die2);
-  assert(std::string(nightcity::criticalInjuryName(false,2))=="Оторванная рука");
+  assert(std::string(nightcity::criticalInjuryName(false,2))=="Отсечённая рука");
+  assert(std::string(nightcity::criticalInjuryName(false,4))=="Коллапс лёгкого");
+  assert(std::string(nightcity::criticalInjuryName(true,3))=="Травма мозга");
   assert(nightcity::criticalInjuryRaisesDeathSavePenalty(true,9));
   assert(!nightcity::criticalInjuryRaisesDeathSavePenalty(false,9));
 
