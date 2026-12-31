@@ -359,4 +359,5 @@ inline AttackResolution resolveExplosiveAttack(Dice& dice, int damageDice,
   r.applied=applyAttackDamage(target,r.damage,ignoresArmor,sixes>=2?5:0);
   return r;
 }
-\n} // namespace nightcity
+
+} // namespace nightcity
