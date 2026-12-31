@@ -410,12 +410,12 @@ void NightCityRedActivity::loop() {
   if (mappedInput.tapWasHeldLong()) {
     int topic=-1;
     switch(screen_) {
-      case Screen::Menu: topic=(y>=500&&y<555)?23:17; break;
-      case Screen::Settings: topic=18; break;
-      case Screen::Intro: topic=19; break;
-      case Screen::Briefing: topic=20; break;
-      case Screen::Character: topic=(characterPage_==0)?21:22; break;
-      case Screen::Rules: topic=23; break;
+      case Screen::Menu: if(y>=170&&y<225) topic=17; else if(y<280) topic=18; else if(y<335) topic=19; else if(y<390) topic=20; else if(y<445) topic=21; else if(y<500) topic=22; else if(y<555) topic=23; break;
+      case Screen::Settings: topic=24; break;
+      case Screen::Intro: topic=25; break;
+      case Screen::Briefing: topic=26; break;
+      case Screen::Character: topic=(characterPage_==0)?27:28; break;
+      case Screen::Rules: topic=29; break;
       case Screen::Role:
         if(y>=180&&y<245) topic=0; else if(y<310) topic=1; else if(y<375) topic=2; else if(y<440) topic=3; else if(y<505) topic=4;
         break;
@@ -433,21 +433,21 @@ void NightCityRedActivity::loop() {
   }
   switch(screen_) {
     case Screen::Menu:
-      if(y>=170 && y<225) choose(0);
-      else if(y>=225 && y<280) choose(1);
-      else if(y>=280 && y<335) choose(2);
-      else if(y>=335 && y<390) choose(3);
-      else if(y>=390 && y<445) choose(4);
-      else if(y>=445 && y<500) choose(5);
-      else if(y>=500 && y<555) choose(6);
+      if(y>=170 && y<555) {
+        const int row=(y-170)/55;
+        if(x>405) { infoTopic_=17+row; infoReturnScreen_=screen_; screen_=Screen::Info; }
+        else choose(row);
+      }
       break;
     case Screen::Character:
       if(y>=700) choose(0);
       else if(y>=620) choose(1);
       break;
     case Screen::Settings:
-      if(y>=170 && y<300) choose(0);
-      else if(y>=680) choose(1);
+      if(y>=170 && y<300) {
+        if(x>405) { infoTopic_=24; infoReturnScreen_=screen_; screen_=Screen::Info; }
+        else choose(0);
+      } else if(y>=680) choose(1);
       break;
     case Screen::Rules:
       if(y>=680) choose(2);
@@ -502,6 +502,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
       renderer.drawText(textFont,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
       renderer.drawText(textFont,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
+      for(int i=0;i<7;++i) renderer.drawText(textFont,438,170+i*55,"?",true);
       renderer.drawText(textFont,14,590,language_?"Коснитесь пункта или удерживайте для справки.":"Tap an option or hold for help.",true);
       renderer.drawText(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
       break;
@@ -594,6 +595,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,320,language_?"Удерживайте пункт для справки.":"Hold an item for help.",true);
       renderer.drawText(textFont,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
       renderer.drawText(textFont,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
+      renderer.drawText(textFont,438,190,"?",true);
       renderer.drawText(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Rules: {
