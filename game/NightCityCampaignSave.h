@@ -65,14 +65,14 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(next==std::string::npos||next>checksumAt) next=checksumAt;
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
-  std::fprintf(stderr,"NCR3 fields=%zu checksumAt=%zu\\n",f.size(),checksumAt);
   // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
   if(f.size()==54) f.push_back("");
   if(f.size()!=55 || f[0]!="NCR3") return false;
   long v[53]={};
   for(size_t i=1;i<54;++i) {
     char* e=nullptr; v[i-1]=std::strtol(f[i].c_str(),&e,10);
-    if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>1000000) return false;
+    const long limit=(i==24)?4294967295L:1000000L;
+    if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
   }
   if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
      v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
