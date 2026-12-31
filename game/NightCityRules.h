@@ -187,4 +187,81 @@ inline void stabilizeAtOneHp(Combatant& target) {
   target.hp=1;
   target.deathSavePenalty=target.baseDeathSavePenalty;
 }
+
+enum class CombatPhase : uint8_t { PlayerTurn, EnemyTurn, RoundComplete, CombatOver };
+struct ActionBudget {
+  int moveStat=0;
+  int movementRemaining=0;
+  bool standardAvailable=true;
+  bool runUsed=false;
+  explicit ActionBudget(int move=5) : moveStat(std::max(0,move)), movementRemaining(std::max(0,move)*2) {}
+  bool move(int metres) {
+    if(metres<0 || metres>movementRemaining) return false;
+    movementRemaining-=metres;
+    return true;
+  }
+  bool standard() {
+    if(!standardAvailable) return false;
+    standardAvailable=false;
+    return true;
+  }
+  bool run() {
+    if(runUsed || !standard()) return false;
+    runUsed=true;
+    movementRemaining+=moveStat*2;
+    return true;
+  }
+  void reset() { movementRemaining=moveStat*2; standardAvailable=true; runUsed=false; }
+};
+struct CombatRound {
+  CombatPhase phase=CombatPhase::PlayerTurn;
+  int round=1;
+  int playerMove=5;
+  int enemyMove=5;
+  ActionBudget player{5};
+  ActionBudget enemy{5};
+  bool playerFirst=true;
+  bool playerActed=false;
+  bool enemyActed=false;
+  explicit CombatRound(int move=5, bool first=true)
+    : playerMove(std::max(0,move)), player(playerMove), playerFirst(first) {
+    phase=first?CombatPhase::PlayerTurn:CombatPhase::EnemyTurn;
+  }
+  bool playerStandardAction() {
+    if(phase!=CombatPhase::PlayerTurn || !player.standard()) return false;
+    playerActed=true;
+    return true;
+  }
+  bool playerRun() {
+    if(phase!=CombatPhase::PlayerTurn || !player.run()) return false;
+    playerActed=true;
+    return true;
+  }
+  bool playerMoveMetres(int metres) {
+    return phase==CombatPhase::PlayerTurn && player.move(metres);
+  }
+  bool finishPlayerTurn() {
+    if(phase!=CombatPhase::PlayerTurn) return false;
+    phase=CombatPhase::EnemyTurn;
+    enemy.reset();
+    return true;
+  }
+  bool enemyMoveMetres(int metres) {
+    return phase==CombatPhase::EnemyTurn && enemy.move(metres);
+  }
+  bool enemyStandardAction() {
+    if(phase!=CombatPhase::EnemyTurn || !enemy.standard()) return false;
+    enemyActed=true;
+    return true;
+  }
+  bool finishEnemyTurn(bool combatOver=false) {
+    if(phase!=CombatPhase::EnemyTurn) return false;
+    if(combatOver) { phase=CombatPhase::CombatOver; return true; }
+    ++round;
+    player.reset(); enemy.reset();
+    playerActed=false; enemyActed=false;
+    phase=CombatPhase::PlayerTurn;
+    return true;
+  }
+};
 } // namespace nightcity
