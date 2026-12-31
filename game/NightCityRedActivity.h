@@ -16,10 +16,13 @@ class NightCityRedActivity final : public Activity {
   enum class Screen : uint8_t { Intro, Role, Briefing, Choice, Combat, Result, Log };
   Screen screen_ = Screen::Intro;
   int role_ = 0, hp_ = 30, armor_ = 7, ammo_ = 8, eddies_ = 120, rep_ = 0;
-  int clue_ = 0, turn_ = 0, enemyHp_ = 18, enemyArmor_ = 7, medkits_ = 1;\n  int playerInitiative_ = 0, enemyInitiative_ = 0;\n  bool playerActsFirst_ = true, initiativeRolled_ = false;
+  int clue_ = 0, turn_ = 0, enemyHp_ = 18, enemyArmor_ = 7, medkits_ = 1;
+  int playerInitiative_ = 0, enemyInitiative_ = 0;
+  bool playerActsFirst_ = true, initiativeRolled_ = false;
   nightcity::Dice dice_{0xC0FFEEu};
   bool alarm_ = false, finished_ = false;
   std::string log_;
-  void beginCombat();\n  void choose(int row);
+  void beginCombat();
+  void choose(int row);
   void append(const char* line);
 };
