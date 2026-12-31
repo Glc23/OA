@@ -32,22 +32,20 @@ jobs:
           python-version: "3.12"
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
-      - name: Show toolchain
-        run: pio --version
-      - name: Verify source checkout
-        working-directory: crossplay
+      - name: Apply Night City RED native app
+        run: python scripts/apply-game.py crossplay
+      - name: Verify integration
         run: |
-          test -f platformio.ini
-          grep -q '^\[env:x4pro\]' platformio.ini
-          test -f src/apps_local/Shelf.cpp
+          grep -q 'NightCityRedActivity::create' crossplay/src/apps_local/Shelf.cpp
+          test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.cpp
+          test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.h
       - name: Build X4 Pro firmware
         working-directory: crossplay
         run: pio run -e x4pro
-      - name: Upload firmware build output
+      - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: crossplay-x4pro-build-not-yet-game-integrated
-          path: |
-            crossplay/.pio/build/x4pro/firmware.bin
+          name: night-city-red-x4pro-firmware
+          path: crossplay/.pio/build/x4pro/firmware.bin
           if-no-files-found: error
           retention-days: 7
