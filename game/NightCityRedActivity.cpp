@@ -34,7 +34,7 @@ void NightCityRedActivity::beginCombat() {
     hp_ -= alarm_ ? 5 : 3;
     append("Враг выиграл инициативу и атаковал первым.");
   }
-  beginCombat();
+  screen_ = Screen::Combat;
 }
 void NightCityRedActivity::choose(int row) {
   switch (screen_) {
@@ -53,13 +53,13 @@ void NightCityRedActivity::choose(int row) {
         char b[80]; std::snprintf(b, sizeof(b), "Проверка скрытности: D10=%d, порог 6.", roll); append(b);
         if (roll >= 6) { clue_++; eddies_ += 40; append("Успех: найден служебный вход, +40 эдди."); }
         else { alarm_ = true; hp_ -= 4; append("Провал: тревога, получено 4 урона."); }
-        screen_ = Screen::Combat;
+        beginCombat();
       } else if (row == 1) {
         eddies_ -= 30; ammo_--; enemyHp_ -= 8; alarm_ = true;
         append("Подкуп охранника провалился; началась перестрелка.");
         screen_ = Screen::Combat;
       } else {
-        clue_++; append("Ты изучил терминал: найден код доступа."); screen_ = Screen::Combat;
+        clue_++; append("Ты изучил терминал: найден код доступа."); beginCombat();
       }
       break;
     case Screen::Combat: {
