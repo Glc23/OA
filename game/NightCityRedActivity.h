@@ -1,0 +1,23 @@
+#pragma once
+#include "../../activities/Activity.h"
+#include <cstdint>
+#include <string>
+
+class NightCityRedActivity final : public Activity {
+ public:
+  NightCityRedActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
+      : Activity("Ночной контракт", renderer, mappedInput) {}
+  static std::unique_ptr<Activity> create(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  void onEnter() override;
+  void loop() override;
+  void render(RenderLock&&) override;
+ private:
+  enum class Screen : uint8_t { Intro, Role, Briefing, Choice, Combat, Result, Log };
+  Screen screen_ = Screen::Intro;
+  int role_ = 0, hp_ = 30, armor_ = 7, ammo_ = 8, eddies_ = 120, rep_ = 0;
+  int clue_ = 0, turn_ = 0, enemyHp_ = 18, medkits_ = 1;
+  bool alarm_ = false, finished_ = false;
+  std::string log_;
+  void choose(int row);
+  void append(const char* line);
+};
