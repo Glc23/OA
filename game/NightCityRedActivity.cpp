@@ -211,9 +211,9 @@ void NightCityRedActivity::saveCampaign() {
   const int ps[10]={playerStats_.intStat,playerStats_.ref,playerStats_.dex,playerStats_.tech,playerStats_.cool,playerStats_.will,playerStats_.luck,playerStats_.move,playerStats_.body,playerStats_.emp};
   const int es[10]={enemyStats_.intStat,enemyStats_.ref,enemyStats_.dex,enemyStats_.tech,enemyStats_.cool,enemyStats_.will,enemyStats_.luck,enemyStats_.move,enemyStats_.body,enemyStats_.emp};
   for(int i=0;i<10;++i) { state.playerStats[i]=ps[i]; state.enemyStats[i]=es[i]; }
-  const int pskills[10]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid};
-  const int eskills[10]={enemySkills_.handgun,enemySkills_.shoulderArms,enemySkills_.brawling,enemySkills_.melee,enemySkills_.evasion,enemySkills_.athletics,enemySkills_.stealth,enemySkills_.perception,enemySkills_.concentration,enemySkills_.firstAid};
-  for(int i=0;i<10;++i) { state.playerSkills[i]=pskills[i]; state.enemySkills[i]=eskills[i]; }
+  const int pskills[11]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid};
+  const int eskills[11]={enemySkills_.handgun,enemySkills_.shoulderArms,enemySkills_.autofire,enemySkills_.brawling,enemySkills_.melee,enemySkills_.evasion,enemySkills_.athletics,enemySkills_.stealth,enemySkills_.perception,enemySkills_.concentration,enemySkills_.firstAid};
+  for(int i=0;i<11;++i) { state.playerSkills[i]=pskills[i]; state.enemySkills[i]=eskills[i]; }
   const std::string encoded=nightcity::encodeCampaignSave(state);
   Storage.ensureDirectoryExists("/.crosspoint");
   const String previous=Storage.readFile("/.crosspoint/nightcityred.sav");
@@ -252,8 +252,8 @@ bool NightCityRedActivity::loadCampaign() {
   enemyInjuries_.bodyMask=state.enemyBodyInjuries; enemyInjuries_.headMask=state.enemyHeadInjuries;
   playerStats_=nightcity::CharacterStats{state.playerStats[0],state.playerStats[1],state.playerStats[2],state.playerStats[3],state.playerStats[4],state.playerStats[5],state.playerStats[6],state.playerStats[7],state.playerStats[8],state.playerStats[9]};
   enemyStats_=nightcity::CharacterStats{state.enemyStats[0],state.enemyStats[1],state.enemyStats[2],state.enemyStats[3],state.enemyStats[4],state.enemyStats[5],state.enemyStats[6],state.enemyStats[7],state.enemyStats[8],state.enemyStats[9]};
-   playerSkills_=nightcity::SkillRanks{state.playerSkills[0],state.playerSkills[1],state.playerSkills[2],state.playerSkills[3],state.playerSkills[4],state.playerSkills[5],state.playerSkills[6],state.playerSkills[7],state.playerSkills[8],state.playerSkills[9]};
-   enemySkills_=nightcity::SkillRanks{state.enemySkills[0],state.enemySkills[1],state.enemySkills[2],state.enemySkills[3],state.enemySkills[4],state.enemySkills[5],state.enemySkills[6],state.enemySkills[7],state.enemySkills[8],state.enemySkills[9]};
+   playerSkills_=nightcity::SkillRanks{state.playerSkills[0],state.playerSkills[1],state.playerSkills[2],state.playerSkills[3],state.playerSkills[4],state.playerSkills[5],state.playerSkills[6],state.playerSkills[7],state.playerSkills[8],state.playerSkills[9],state.playerSkills[10]};
+   enemySkills_=nightcity::SkillRanks{state.enemySkills[0],state.enemySkills[1],state.enemySkills[2],state.enemySkills[3],state.enemySkills[4],state.enemySkills[5],state.enemySkills[6],state.enemySkills[7],state.enemySkills[8],state.enemySkills[9],state.enemySkills[10]};
   return true;
 }
 
