@@ -96,7 +96,7 @@ int main() {
     } else {
       assert(migrated.playerSkills[1]==source.playerSkills[1]);
       assert(migrated.playerSkills[2]==0); // New Autofire rank.
-      assert(migrated.playerSkills[8]==source.playerSkills[7]);
+      assert(migrated.playerSkills[8]==source.playerSkills[8]);
       assert(migrated.enemySkills[1]==source.enemySkills[1]);
       assert(migrated.enemySkills[2]==0);
     }
