@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run portable rules tests
         run: |
-          c++ -std=c++17 -Wall -Wextra -Werror game/NightCityRules.h host-tests/rules_smoke.cpp -o /tmp/nightcity-rules-test
+          c++ -std=c++17 -Wall -Wextra -Werror -I. host-tests/rules_smoke.cpp -o /tmp/nightcity-rules-test
           /tmp/nightcity-rules-test
 
   build:
@@ -51,6 +51,7 @@ jobs:
           grep -q 'NightCityRedActivity::create' crossplay/src/apps_local/Shelf.cpp
           test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.cpp
           test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.h
+          test -s crossplay/src/apps_local/nightcity/NightCityRules.h
       - name: Build X4 Pro firmware
         working-directory: crossplay
         run: pio run -e x4pro
