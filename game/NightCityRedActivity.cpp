@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fontIds.h>
+#include "../../fontIds.h"
 
 std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInputManager& i) {
   return makeUniqueNoThrow<NightCityRedActivity>(r, i);
@@ -399,7 +399,8 @@ bool NightCityRedActivity::loadCampaign() {
 
 void NightCityRedActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-    if (screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules || screen_==Screen::Info) screen_=Screen::Menu;
+    if (screen_==Screen::Info) screen_=infoReturnScreen_;
+    else if (screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules) screen_=Screen::Menu;
     else shelf::leave(renderer, mappedInput);
     requestUpdate();
     return;
