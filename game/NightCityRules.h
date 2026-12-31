@@ -355,6 +355,77 @@ inline bool recordCriticalInjury(Combatant& target, InjuryState& state, bool hea
   }
   return fresh;
 }
+
+struct CriticalInjuryEffects {
+  int actionPenalty=0;
+  int movePenalty=0;
+  int meleeAttackPenalty=0;
+  int rangedVisionPenalty=0;
+  int perceptionVisionPenalty=0;
+  int hearingPerceptionPenalty=0;
+  int speechPenalty=0;
+  int aimedHeadDamageMultiplier=2;
+  int recurringHpDamage=0;
+  bool armDisabled=false;
+  bool handDisabled=false;
+  bool cannotDodge=false;
+  bool noActionNextTurn=false;
+  bool noMoveNextTurn=false;
+  bool cannotSpeak=false;
+};
+inline CriticalInjuryEffects deriveCriticalInjuryEffects(const InjuryState& injury) {
+  CriticalInjuryEffects e;
+  const auto has=[](uint16_t mask,int roll) { return (mask&(1u<<(roll-2)))!=0; };
+  const uint16_t b=injury.bodyMask, h=injury.headMask;
+  if(has(b,2)) e.armDisabled=true;
+  if(has(b,3)) e.handDisabled=true;
+  if(has(b,4)) e.movePenalty+=2;
+  if(has(b,5)||has(b,7)) e.recurringHpDamage+=5;
+  if(has(b,6)) e.armDisabled=true;
+  if(has(b,8)) e.movePenalty+=4;
+  if(has(b,9)) e.meleeAttackPenalty+=2;
+  if(has(b,10)) e.noActionNextTurn=true;
+  if(has(b,11)) e.handDisabled=true;
+  if(has(b,12)) { e.movePenalty+=6; e.cannotDodge=true; }
+  if(has(h,2)) { e.rangedVisionPenalty+=4; e.perceptionVisionPenalty+=4; }
+  if(has(h,3)) e.actionPenalty+=2;
+  if(has(h,4)) { e.rangedVisionPenalty+=2; e.perceptionVisionPenalty+=2; }
+  if(has(h,5)) e.actionPenalty+=2;
+  if(has(h,6)) e.speechPenalty+=4;
+  if(has(h,7)) e.recurringHpDamage+=5;
+  if(has(h,9)) e.aimedHeadDamageMultiplier=3;
+  if(has(h,10)) { e.hearingPerceptionPenalty+=2; e.noMoveNextTurn=true; }
+  if(has(h,11)) e.cannotSpeak=true;
+  if(has(h,12)) { e.hearingPerceptionPenalty+=4; e.noMoveNextTurn=true; }
+  return e;
+}
+enum class WoundState : uint8_t { Healthy, LightlyWounded, SeriouslyWounded, MortallyWounded, Dead };
+inline WoundState woundState(int hp,int maxHp) {
+  if(hp<=0) return WoundState::MortallyWounded;
+  if(maxHp>0 && hp<(maxHp+1)/2) return WoundState::SeriouslyWounded;
+  if(hp<maxHp) return WoundState::LightlyWounded;
+  return WoundState::Healthy;
+}
+inline int effectiveActionPenalty(int hp,int maxHp,const CriticalInjuryEffects& e) {
+  const WoundState w=woundState(hp,maxHp);
+  const int woundPenalty=w==WoundState::SeriouslyWounded?2:(w==WoundState::MortallyWounded?4:0);
+  return woundPenalty+e.actionPenalty;
+}
+inline int effectiveMove(int baseMove,int hp,int maxHp,const CriticalInjuryEffects& e) {
+  const int woundPenalty=woundState(hp,maxHp)==WoundState::MortallyWounded?6:0;
+  return std::max(1,baseMove-e.movePenalty-woundPenalty);
+}
+inline int applyFootMovementInjuryDamage(Combatant& target,const CriticalInjuryEffects& e,int metresMoved) {
+  if(metresMoved<=4||e.recurringHpDamage<=0||target.hp<=0) return 0;
+  const int damage=e.recurringHpDamage;
+  target.hp-=damage;
+  return damage;
+}
+inline bool canDodgeWithInjuries(const CriticalInjuryEffects& e) { return !e.cannotDodge; }
+inline int applyInjuryActionPenalty(int total,const CriticalInjuryEffects& e) {
+  return total-e.actionPenalty;
+}
+
 enum class AttackMode : uint8_t { SingleShot, Melee, Autofire, SuppressiveFire, Explosive };
 struct AttackResolution {
   bool hit=false;
