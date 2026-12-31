@@ -3,6 +3,10 @@
 #include <string>
 
 int main() {
+  nightcity::Dice zeroDice{0};
+  assert(zeroDice.d10()>=1 && zeroDice.d10()<=10);
+  assert(nightcity::rangedDv(static_cast<nightcity::Weapon>(99),nightcity::Range::R0_6)==-1);
+  assert(nightcity::rangedDv(nightcity::Weapon::Pistol,static_cast<nightcity::Range>(99))==-1);
   nightcity::Dice dice{12345};
   const auto check=nightcity::skillCheck(dice,5,6,15);
   assert(check.die>=1 && check.die<=10);
