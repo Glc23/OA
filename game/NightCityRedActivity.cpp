@@ -124,6 +124,30 @@ void NightCityRedActivity::choose(int row) {
         ammo_ = 8; append("Перезарядка: магазин заполнен.");
       } else if (row == 6) {
         finishPlayerTurn();
+      } else if (row == 7) {
+        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
+        bool treated=false;
+        for(int head=0;head<2&&!treated;++head) {
+          const uint16_t mask=head?playerInjuries_.headMask:playerInjuries_.bodyMask;
+          for(int roll=2;roll<=12&&!treated;++roll) {
+            if((mask&(1u<<(roll-2)))==0 ||
+               nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid)<0) continue;
+            const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,
+                nightcity::SkillId::FirstAid,nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid));
+            if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,
+                nightcity::MedicalSkill::FirstAid,check.total,true)) {
+              char line[112];
+              std::snprintf(line,sizeof(line),"Первая помощь: устранён эффект «%s», проверка %d.",
+                  nightcity::criticalInjuryName(head!=0,roll),check.total);
+              append(line); treated=true;
+            } else {
+              char line[96]; std::snprintf(line,sizeof(line),"Первая помощь не удалась: %d против СЛ %d.",
+                  check.total,nightcity::injuryQuickFixDv(head!=0,roll,nightcity::MedicalSkill::FirstAid));
+              append(line); treated=true;
+            }
+          }
+        }
+        if(!treated) append("Нет травм, устранимых первой помощью; требуется парамедик или хирург.");
       } else {
         screen_ = Screen::Log;
       }
@@ -302,6 +326,7 @@ void NightCityRedActivity::loop() {
       else if (y >= 480 && y < 525) choose(5);
       else if (y >= 525 && y < 570) choose(6);
       else if (y >= 570 && y < 615) choose(7);
+      else if (y >= 615 && y < 660) choose(8);
       return;
   }
 }
@@ -353,7 +378,8 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId, 14, 455, "5. Использовать аптечку", true);
       renderer.drawText(toybox::kUiFontId, 14, 500, "6. Перезарядить оружие", true);
       renderer.drawText(toybox::kUiFontId, 14, 545, "7. Завершить ход", true);
-      renderer.drawText(toybox::kUiFontId, 14, 590, "8. Журнал событий", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 590, "8. Первая помощь (лечение травмы)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 635, "9. Журнал событий", true); break;
     case Screen::Result:
       renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "КОНТРАКТ ВЫПОЛНЕН" : "КОНТРАКТ ПРОВАЛЕН", true);
       renderer.drawText(toybox::kUiFontId, 14, 275, "Коснись экрана для новой попытки.", true); break;
