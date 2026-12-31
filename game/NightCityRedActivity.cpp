@@ -492,6 +492,7 @@ void NightCityRedActivity::render(RenderLock&&) {
   char line[96];
   const int textFont = language_ ? NOTOSANS_14_FONT_ID : toybox::kUiFontId;
   const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
+  const char* roleNamesRu[]={"СОЛО","НЕТРАННЕР","ТЕХНИК","МЕДТЕХ","ФИКСЕР"};
   switch(screen_) {
     case Screen::Menu:
       renderer.drawText(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
@@ -510,7 +511,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
       if (characterPage_ == 0) {
         renderer.drawText(textFont,14,118,language_?"СОСТОЯНИЕ / ПРОГРЕСС":"STATUS / PROGRESS",true);
-        std::snprintf(line,sizeof(line),language_?"РОЛЬ: %s":"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
+        std::snprintf(line,sizeof(line),language_?"РОЛЬ: %s":"ROLE: %s",(language_?roleNamesRu:roleNames)[role_>=0&&role_<5?role_:0]);
         renderer.drawText(textFont,14,158,line,true);
         std::snprintf(line,sizeof(line),language_?"ПЗ %d/30  БР %d":"HP %d/30  SP %d",hp_,armor_);
         renderer.drawText(textFont,14,198,line,true);
@@ -535,7 +536,9 @@ void NightCityRedActivity::render(RenderLock&&) {
         renderer.drawText(textFont,14,606,line,true);
       } else {
         renderer.drawText(textFont,14,118,language_?"НАВЫКИ / УРОВЕНЬ":"SKILLS / RANK",true);
-        const char* names[]={"HANDGUN","SHOULDER ARMS","AUTOFIRE","BRAWLING","MELEE","EVASION","ATHLETICS","STEALTH","PERCEPTION","CONCENTRATION","FIRST AID","PARAMEDIC","SURGERY"};
+        const char* namesEn[]={"HANDGUN","SHOULDER ARMS","AUTOFIRE","BRAWLING","MELEE","EVASION","ATHLETICS","STEALTH","PERCEPTION","CONCENTRATION","FIRST AID","PARAMEDIC","SURGERY"};
+        const char* namesRu[]={"ПИСТОЛЕТЫ","СТРЕЛКОВОЕ","АВТОМАТИЧЕСКИЙ ОГОНЬ","ДРАКА","БЛИЖНИЙ БОЙ","УКЛОНЕНИЕ","АТЛЕТИКА","СКРЫТНОСТЬ","ВОСПРИЯТИЕ","СОСРЕДОТОЧЕННОСТЬ","ПЕРВАЯ ПОМОЩЬ","ПАРАМЕДИЦИНА","ХИРУРГИЯ"};
+        const char** names=language_?namesRu:namesEn;
         const int ranks[]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
         for (int i=0;i<13;++i) {
           std::snprintf(line,sizeof(line),"%s  %d",names[i],ranks[i]);
@@ -694,11 +697,11 @@ void NightCityRedActivity::render(RenderLock&&) {
       break;
     }
     case Screen::Result:
-      renderer.drawText(textFont,14,150,finished_?"CONTRACT COMPLETE":"CONTRACT FAILED",true);
-      renderer.drawText(textFont,14,230,"TAP TO RETURN TO MENU",true);
+      renderer.drawText(textFont,14,150,language_?(finished_?"КОНТРАКТ ВЫПОЛНЕН":"КОНТРАКТ ПРОВАЛЕН"):(finished_?"CONTRACT COMPLETE":"CONTRACT FAILED"),true);
+      renderer.drawText(textFont,14,230,language_?"КОСНИТЕСЬ, ЧТОБЫ ВЕРНУТЬСЯ":"TAP TO RETURN TO MENU",true);
       break;
     case Screen::Log:
-      renderer.drawText(textFont,14,82,"EVENT LOG",true);
+      renderer.drawText(textFont,14,82,language_?"ЖУРНАЛ СОБЫТИЙ":"EVENT LOG",true);
       // Draw a bounded tail of the log, one clipped line at a time.
       {
         size_t end=log_.size();
@@ -714,7 +717,7 @@ void NightCityRedActivity::render(RenderLock&&) {
           y+=48;
         }
       }
-      renderer.drawText(textFont,14,650,"TAP TO RETURN",true);
+      renderer.drawText(textFont,14,650,language_?"КОСНИТЕСЬ ДЛЯ ВОЗВРАТА":"TAP TO RETURN",true);
       break;
   }
   renderer.displayBuffer();
