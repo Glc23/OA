@@ -1,5 +1,6 @@
 #include "../game/NightCityRules.h"
 #include <cassert>
+#include <string>
 int main() {
   nightcity::Dice dice{12345};
   const auto check=nightcity::skillCheck(dice,5,6,15);
@@ -17,12 +18,25 @@ int main() {
   auto crit=nightcity::applyAttackDamage(target,0,false,5);
   assert(crit.hpDamage==5 && target.hp==22 && target.armorSp==6);
 
+  const int faces1[]={2,6,4,6};
+  const int faces2[]={1,6,3,5};
+  assert(nightcity::criticalInjuryTriggered(faces1,4));
+  assert(!nightcity::criticalInjuryTriggered(faces2,4));
+  const auto injury=nightcity::rollCriticalInjury(dice);
+  assert(injury.die1>=1 && injury.die1<=6 && injury.die2>=1 && injury.die2<=6);
+  assert(injury.total==injury.die1+injury.die2);
+  assert(std::string(nightcity::criticalInjuryName(false,2))=="Оторванная рука");
+  assert(nightcity::criticalInjuryRaisesDeathSavePenalty(true,9));
+  assert(!nightcity::criticalInjuryRaisesDeathSavePenalty(false,9));
+
   nightcity::Combatant dying;
   dying.hp=0; dying.armorSp=7;
   auto stopped=nightcity::applyAttackDamage(dying,7);
   assert(stopped.hpDamage==0 && !stopped.criticalInjuryRequired && dying.deathSavePenalty==0);
   auto hit=nightcity::applyAttackDamage(dying,8);
   assert(hit.hpDamage==1 && hit.criticalInjuryRequired && dying.deathSavePenalty==1);
+  nightcity::recordCriticalInjury(dying,true,9);
+  assert(dying.baseDeathSavePenalty==1 && dying.deathSavePenalty==2);
   nightcity::stabilizeAtOneHp(dying);
   assert(dying.hp==1 && dying.deathSavePenalty==dying.baseDeathSavePenalty);
 
