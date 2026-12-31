@@ -8,10 +8,11 @@
 
 namespace nightcity {
 struct CampaignSave {
-  int version=4;
+  int version=6;
   int screen=0, role=0, hp=30, armor=7, ammo=8, eddies=120, rep=0;
   int clue=0, turn=0, enemyHp=18, enemyArmor=7, medkits=1;
   bool alarm=false, finished=false;
+  bool pendingNoActionNextTurn=false, pendingNoMoveNextTurn=false;
   int combatRound=1, combatPhase=0;
   int playerMoveRemaining=10, enemyMoveRemaining=10;
   int playerInitiative=0, enemyInitiative=0;
@@ -32,7 +33,7 @@ inline uint32_t saveChecksum(const std::string& value) {
   return hash;
 }
 inline std::string encodeCampaignSave(const CampaignSave& s) {
-  std::string p="NCR5";
+  std::string p="NCR6";
   const int base[]={s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
     s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0,s.combatRound,s.combatPhase,
     s.playerMoveRemaining,s.enemyMoveRemaining,s.playerInitiative,s.enemyInitiative,
@@ -48,6 +49,8 @@ inline std::string encodeCampaignSave(const CampaignSave& s) {
   for(int v:s.enemyStats) p+="|"+std::to_string(v);
   for(int v:s.playerSkills) p+="|"+std::to_string(v);
   for(int v:s.enemySkills) p+="|"+std::to_string(v);
+  p+="|"+std::to_string(s.pendingNoActionNextTurn?1:0);
+  p+="|"+std::to_string(s.pendingNoMoveNextTurn?1:0);
   p+="|";
   for(unsigned char ch:s.log) {
     if(ch=='%') p+="%25"; else if(ch=='\n') p+="%0A"; else if(ch=='\r') p+="%0D";
@@ -69,12 +72,12 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(next==std::string::npos||next>checksumAt) next=checksumAt;
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
-  // NCR3 has no skills; NCR4 has ten ranks per character; NCR5 has eleven.
-  const int numericCount=f[0]=="NCR3"?53:(f[0]=="NCR4"?73:(f[0]=="NCR5"?75:0));
+  // NCR3 has no skills; NCR4 has ten ranks, NCR5 eleven; NCR6 adds pending injury restrictions.
+  const int numericCount=f[0]=="NCR3"?53:(f[0]=="NCR4"?73:(f[0]=="NCR5"?75:(f[0]=="NCR6"?77:0)));
   if(numericCount==0) return false;
   if(f.size()==static_cast<size_t>(numericCount+1)) f.push_back("");
   if(f.size()!=static_cast<size_t>(numericCount+2)) return false;
-  long long v[75]={};
+  long long v[77]={};
   for(int i=1;i<=numericCount;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
@@ -103,7 +106,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(v[33+i]<0||v[33+i]>10||v[43+i]<0||v[43+i]>10) return false;
     s.playerStats[i]=static_cast<int>(v[33+i]); s.enemyStats[i]=static_cast<int>(v[43+i]);
   }
-  if(numericCount==75) {
+  if(numericCount==75 || numericCount==77) {
     for(int i=0;i<11;++i) {
       if(v[53+i]<0||v[53+i]>10||v[64+i]<0||v[64+i]>10) return false;
       s.playerSkills[i]=static_cast<int>(v[53+i]);
@@ -116,6 +119,10 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
       s.playerSkills[dst]=static_cast<int>(v[53+i]);
       s.enemySkills[dst]=static_cast<int>(v[63+i]);
     }
+  }
+  if(numericCount==77) {
+    if(v[75]<0||v[75]>1||v[76]<0||v[76]>1) return false;
+    s.pendingNoActionNextTurn=v[75]!=0; s.pendingNoMoveNextTurn=v[76]!=0;
   }
   const std::string& encoded=f[numericCount+1];
   for(size_t i=0;i<encoded.size();++i) {
