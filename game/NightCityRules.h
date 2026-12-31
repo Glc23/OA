@@ -37,6 +37,17 @@ inline int rollInitiative(Dice& dice, int ref) { return ref+dice.d10(); }
 inline void rerollInitiativeTie(Dice& dice, int refA, int refB, int& totalA, int& totalB) {
   while(totalA==totalB) { totalA=rollInitiative(dice,refA); totalB=rollInitiative(dice,refB); }
 }
+struct InitiativeOrder {
+  int first = 0;
+  int second = 0;
+  bool firstIsA = true;
+};
+inline InitiativeOrder rollInitiativeOrder(Dice& dice, int refA, int refB) {
+  int a=rollInitiative(dice,refA);
+  int b=rollInitiative(dice,refB);
+  rerollInitiativeTie(dice,refA,refB,a,b);
+  return a>b ? InitiativeOrder{a,b,true} : InitiativeOrder{b,a,false};
+}
 struct CombatTurn {
   int movementRemaining;
   bool standardActionAvailable=true;
