@@ -116,6 +116,28 @@ int main() {
   assert(wounded.baseDeathSavePenalty==1 && injuries.headMask!=0);
   assert(!nightcity::recordCriticalInjury(wounded,injuries,true,9));
   assert(wounded.baseDeathSavePenalty==1);
+
+  // Critical injury effects are derived from persistent body/head masks.
+  nightcity::InjuryState effectMask;
+  effectMask.bodyMask=static_cast<uint16_t>((1u<<(4-2))|(1u<<(8-2))|
+      (1u<<(12-2))|(1u<<(5-2)));
+  effectMask.headMask=static_cast<uint16_t>((1u<<(3-2))|(1u<<(10-2)));
+  const auto effects=nightcity::deriveCriticalInjuryEffects(effectMask);
+  assert(effects.movePenalty==12);
+  assert(effects.recurringHpDamage==5);
+  assert(effects.actionPenalty==2);
+  assert(effects.noMoveNextTurn && effects.cannotDodge);
+  assert(nightcity::effectiveMove(6,30,30,effects)==1);
+  assert(nightcity::effectiveActionPenalty(20,40,effects)==4); // serious wound + brain injury
+  assert(nightcity::effectiveActionPenalty(0,40,effects)==6); // mortal wound + brain injury
+  assert(nightcity::woundState(40,40)==nightcity::WoundState::Healthy);
+  assert(nightcity::woundState(39,40)==nightcity::WoundState::LightlyWounded);
+  assert(nightcity::woundState(19,40)==nightcity::WoundState::SeriouslyWounded);
+  assert(nightcity::woundState(0,40)==nightcity::WoundState::MortallyWounded);
+  nightcity::Combatant movingWounded; movingWounded.hp=20;
+  assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,4)==0);
+  assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,5)==5);
+  assert(movingWounded.hp==15);
   nightcity::Dice attackDice{54321};
   nightcity::Combatant meleeTarget;
   const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,2,meleeTarget,2);
