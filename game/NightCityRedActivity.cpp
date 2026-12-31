@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fontIds.h>
 
 std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInputManager& i) {
   return makeUniqueNoThrow<NightCityRedActivity>(r, i);
@@ -405,6 +406,31 @@ void NightCityRedActivity::loop() {
   }
   int x=0,y=0;
   if (!mappedInput.wasScreenTapped(x,y)) return;
+  // A stationary hold opens contextual help; the tap is never also activated.
+  if (mappedInput.tapWasHeldLong()) {
+    int topic=-1;
+    switch(screen_) {
+      case Screen::Menu: topic=(y>=500&&y<555)?23:17; break;
+      case Screen::Settings: topic=18; break;
+      case Screen::Intro: topic=19; break;
+      case Screen::Briefing: topic=20; break;
+      case Screen::Character: topic=(characterPage_==0)?21:22; break;
+      case Screen::Rules: topic=23; break;
+      case Screen::Role:
+        if(y>=180&&y<245) topic=0; else if(y<310) topic=1; else if(y<375) topic=2; else if(y<440) topic=3; else if(y<505) topic=4;
+        break;
+      case Screen::Choice:
+        if(y>=185&&y<250) topic=5; else if(y<320) topic=6; else if(y<390) topic=7;
+        break;
+      case Screen::Combat:
+        if(y>=260&&y<302) topic=8; else if(y<344) topic=9; else if(y<386) topic=10;
+        else if(y<428) topic=11; else if(y<470) topic=12; else if(y<512) topic=13;
+        else if(y<554) topic=14; else if(y<596) topic=15; else if(y<638) topic=16;
+        break;
+      default: topic=-1; break;
+    }
+    if(topic>=0) { infoTopic_=topic; infoReturnScreen_=screen_; screen_=Screen::Info; requestUpdate(); return; }
+  }
   switch(screen_) {
     case Screen::Menu:
       if(y>=170 && y<225) choose(0);
@@ -464,10 +490,11 @@ void NightCityRedActivity::render(RenderLock&&) {
   renderer.fillRect(0,0,w,58,true);
   renderer.drawText(toybox::kDisplayFontId,14,14,"NIGHT CITY RED",false);
   char line[96];
+  const int textFont = language_ ? NOTOSANS_14_FONT_ID : toybox::kUiFontId;
   const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
   switch(screen_) {
     case Screen::Menu:
-      renderer.drawText(toybox::kUiFontId,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
+      renderer.drawText(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
       renderer.drawText(toybox::kUiFontId,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
       renderer.drawText(toybox::kUiFontId,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
       renderer.drawText(toybox::kUiFontId,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
@@ -482,15 +509,15 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CARD",true);
       if (characterPage_ == 0) {
         renderer.drawText(toybox::kUiFontId,14,118,"STATUS / PROGRESS",true);
-        std::snprintf(line,sizeof(line),"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
+        std::snprintf(line,sizeof(line),language_?"РОЛЬ: %s":"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
         renderer.drawText(toybox::kUiFontId,14,158,line,true);
-        std::snprintf(line,sizeof(line),"HP %d/30  SP %d",hp_,armor_);
+        std::snprintf(line,sizeof(line),language_?"ПЗ %d/30  БР %d":"HP %d/30  SP %d",hp_,armor_);
         renderer.drawText(toybox::kUiFontId,14,198,line,true);
-        std::snprintf(line,sizeof(line),"AMMO %d  MED %d",ammo_,medkits_);
+        std::snprintf(line,sizeof(line),language_?"ПАТР %d  АПТ %d":"AMMO %d  MED %d",ammo_,medkits_);
         renderer.drawText(toybox::kUiFontId,14,238,line,true);
-        std::snprintf(line,sizeof(line),"ED %d  REP %d",eddies_,rep_);
+        std::snprintf(line,sizeof(line),language_?"ЭБ %d  РЕП %d":"ED %d  REP %d",eddies_,rep_);
         renderer.drawText(toybox::kUiFontId,14,278,line,true);
-        std::snprintf(line,sizeof(line),"TURN %d  CLUES %d",turn_,clue_);
+        std::snprintf(line,sizeof(line),language_?"ХОД %d  УЛИКИ %d":"TURN %d  CLUES %d",turn_,clue_);
         renderer.drawText(toybox::kUiFontId,14,318,line,true);
         renderer.drawText(toybox::kUiFontId,14,366,"ATTRIBUTES",true);
         std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
@@ -501,9 +528,9 @@ void NightCityRedActivity::render(RenderLock&&) {
         renderer.drawText(toybox::kUiFontId,14,486,line,true);
         std::snprintf(line,sizeof(line),"BODY %d EMP %d",playerStats_.body,playerStats_.emp);
         renderer.drawText(toybox::kUiFontId,14,526,line,true);
-        std::snprintf(line,sizeof(line),"DEATH SAVE PENALTY %d",playerDeathSavePenalty_);
+        std::snprintf(line,sizeof(line),language_?"ШТРАФ СПАСБРОСКА %d":"DEATH SAVE PENALTY %d",playerDeathSavePenalty_);
         renderer.drawText(toybox::kUiFontId,14,566,line,true);
-        std::snprintf(line,sizeof(line),"INJURY B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
+        std::snprintf(line,sizeof(line),language_?"ТРАВМЫ Т:%u Г:%u":"INJURY B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
         renderer.drawText(toybox::kUiFontId,14,606,line,true);
       } else {
         renderer.drawText(toybox::kUiFontId,14,118,"SKILLS / RANK",true);
@@ -546,11 +573,11 @@ void NightCityRedActivity::render(RenderLock&&) {
       break;
     case Screen::Combat:
       renderer.drawText(toybox::kUiFontId,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
-      std::snprintf(line,sizeof(line),"YOU %dHP  FOE %dHP",hp_,enemyHp_);
+      std::snprintf(line,sizeof(line),language_?"ВЫ %dПЗ  ВРАГ %dПЗ":"YOU %dHP  FOE %dHP",hp_,enemyHp_);
       renderer.drawText(toybox::kUiFontId,14,120,line,true);
-      std::snprintf(line,sizeof(line),"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
+      std::snprintf(line,sizeof(line),language_?"РАУНД %d  ТРЕВОГА %s":"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
       renderer.drawText(toybox::kUiFontId,14,162,line,true);
-      std::snprintf(line,sizeof(line),"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?"READY":"USED");
+      std::snprintf(line,sizeof(line),language_?"ХОДЬБА %dм  ДЕЙСТВИЕ %s":"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?(language_?"ЕСТЬ":"READY"):(language_?"ИЗРАСХ.":"USED"));
       renderer.drawText(toybox::kUiFontId,14,204,line,true);
       renderer.drawText(toybox::kUiFontId,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
       renderer.drawText(toybox::kUiFontId,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
