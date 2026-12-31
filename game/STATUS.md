@@ -6,6 +6,7 @@
 - [x] Overlay script copies the portable rules kernel into the CrossPlay app source tree.
 - [x] D10 skill checks and opposed checks (defender wins ties).
 - [x] Ranged-weapon DV lookup for the eight range bands.
+- [x] Single-shot ranged attack resolution, optional REF 8+ dodge, and weapon damage dice.
 - [x] Armor SP subtraction and SP reduction after penetrating damage.
 - [x] Critical-injury trigger: two or more damage dice showing 6.
 - [x] Body/head critical-injury 2d6 result names and death-save penalty flags.
