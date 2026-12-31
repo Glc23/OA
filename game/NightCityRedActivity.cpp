@@ -206,10 +206,14 @@ void NightCityRedActivity::loop() {
       else if (y >= 320 && y < 390) choose(2);
       return;
     case Screen::Combat:
-      if (y >= 220 && y < 280) choose(0);
-      else if (y >= 280 && y < 350) choose(1);
-      else if (y >= 350 && y < 420) choose(2);
-      else if (y >= 420 && y < 490) choose(3);
+      if (y >= 220 && y < 270) choose(0);
+      else if (y >= 270 && y < 320) choose(1);
+      else if (y >= 320 && y < 370) choose(2);
+      else if (y >= 370 && y < 420) choose(3);
+      else if (y >= 420 && y < 470) choose(4);
+      else if (y >= 470 && y < 520) choose(5);
+      else if (y >= 520 && y < 570) choose(6);
+      else if (y >= 570 && y < 620) choose(7);
       return;
   }
 }
@@ -247,13 +251,21 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId, 14, 345, "3. Взломать терминал", true); break;
     case Screen::Combat:
       std::snprintf(stats, sizeof(stats), "ВРАГ: %d HP  ТРЕВОГА: %s", enemyHp_, alarm_ ? "ДА" : "НЕТ");
-      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);
-      std::snprintf(stats, sizeof(stats), "ИНИЦИАТИВА: ТЫ %d / ВРАГ %d", playerInitiative_, enemyInitiative_);
-      renderer.drawText(toybox::kUiFontId, 14, 220, stats, true);
-      renderer.drawText(toybox::kUiFontId, 14, 265, "1. Выстрел (D10 + бонус)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 335, "2. Тактика / улика", true);
-      renderer.drawText(toybox::kUiFontId, 14, 405, "3. Использовать аптечку", true);
-      renderer.drawText(toybox::kUiFontId, 14, 475, "4. Журнал событий", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 190, stats, true);
+      std::snprintf(stats, sizeof(stats), "РАУНД %d | ИНИЦ. %d/%d", combatRound_.round, playerInitiative_, enemyInitiative_);
+      renderer.drawText(toybox::kUiFontId, 14, 215, stats, true);
+      std::snprintf(stats, sizeof(stats), "ДВИЖ. %d м | ДЕЙСТВИЕ %s",
+                    combatRound_.player.movementRemaining,
+                    combatRound_.player.standardAvailable ? "ЕСТЬ" : "ПОТРАЧЕНО");
+      renderer.drawText(toybox::kUiFontId, 14, 240, stats, true);
+      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Переместиться на 5 м", true);
+      renderer.drawText(toybox::kUiFontId, 14, 320, "2. Бег (MOVE x 2)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 365, "3. Выстрел из автомата", true);
+      renderer.drawText(toybox::kUiFontId, 14, 410, "4. Тактика / использовать улику", true);
+      renderer.drawText(toybox::kUiFontId, 14, 455, "5. Использовать аптечку", true);
+      renderer.drawText(toybox::kUiFontId, 14, 500, "6. Перезарядить оружие", true);
+      renderer.drawText(toybox::kUiFontId, 14, 545, "7. Завершить ход", true);
+      renderer.drawText(toybox::kUiFontId, 14, 590, "8. Журнал событий", true); break;
     case Screen::Result:
       renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "КОНТРАКТ ВЫПОЛНЕН" : "КОНТРАКТ ПРОВАЛЕН", true);
       renderer.drawText(toybox::kUiFontId, 14, 275, "Коснись экрана для новой попытки.", true); break;
