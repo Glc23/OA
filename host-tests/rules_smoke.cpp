@@ -1,6 +1,7 @@
 #include "../game/NightCityRules.h"
 #include <cassert>
 #include <string>
+
 int main() {
   nightcity::Dice dice{12345};
   const auto check=nightcity::skillCheck(dice,5,6,15);
@@ -8,6 +9,11 @@ int main() {
   assert(check.total==5+6+check.die);
   assert(nightcity::rangedDv(nightcity::Weapon::AssaultRifle,nightcity::Range::R26_50)==13);
   assert(nightcity::rangedDv(nightcity::Weapon::Pistol,nightcity::Range::R201_400)==-1);
+
+  // DV equality is a hit; an impossible range band cannot be hit.
+  assert(nightcity::rangedAttackHitsDv(13,13));
+  assert(!nightcity::rangedAttackHitsDv(12,13));
+  assert(!nightcity::rangedAttackHitsDv(20,-1));
 
   nightcity::Combatant target;
   target.hp=30; target.armorSp=7;
@@ -18,7 +24,7 @@ int main() {
   auto crit=nightcity::applyAttackDamage(target,0,false,5);
   assert(crit.hpDamage==5 && target.hp==22 && target.armorSp==6);
 
-  assert(nightcity::rangedAttackHitsDv(13,13));\n  assert(!nightcity::rangedAttackHitsDv(12,13));\n  assert(!nightcity::rangedAttackHitsDv(20,-1));\n\n  nightcity::CombatTurn turn(6);
+  nightcity::CombatTurn turn(6);
   assert(turn.movementRemaining==12);
   assert(turn.spendMovement(5));
   assert(turn.spendStandardAction());
@@ -31,6 +37,14 @@ int main() {
   assert(runner.movementRemaining==19);
   assert(runner.spendMovement(19));
   assert(!runner.spendMovement(1));
+
+  nightcity::Dice initiativeDice{2468};
+  const int a=nightcity::rollInitiative(initiativeDice,8);
+  const int b=nightcity::rollInitiative(initiativeDice,6);
+  assert(a>=9 && a<=18 && b>=7 && b<=16);
+  int tiedA=12, tiedB=12;
+  nightcity::rerollInitiativeTie(initiativeDice,8,6,tiedA,tiedB);
+  assert(tiedA!=tiedB);
 
   nightcity::Combatant shotTarget;
   nightcity::Dice shotDice{9876};
