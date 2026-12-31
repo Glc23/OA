@@ -20,6 +20,22 @@ void NightCityRedActivity::append(const char* s) {
   log_ += s;
   if (log_.size() > 900) log_.erase(0, log_.find('\n') + 1);
 }
+void NightCityRedActivity::beginCombat() {
+  const auto order = nightcity::rollInitiativeOrder(dice_, 8, 6);
+  playerInitiative_ = order.firstIsA ? order.first : order.second;
+  enemyInitiative_ = order.firstIsA ? order.second : order.first;
+  playerActsFirst_ = order.firstIsA;
+  initiativeRolled_ = true;
+  char line[96];
+  std::snprintf(line, sizeof(line), "Инициатива: ты %d, враг %d. %s ходит первым.",
+                playerInitiative_, enemyInitiative_, playerActsFirst_ ? "Ты" : "Враг");
+  append(line);
+  if (!playerActsFirst_ && enemyHp_ > 0) {
+    hp_ -= alarm_ ? 5 : 3;
+    append("Враг выиграл инициативу и атаковал первым.");
+  }
+  beginCombat();
+}
 void NightCityRedActivity::choose(int row) {
   switch (screen_) {
     case Screen::Intro:
@@ -169,11 +185,11 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId, 14, 345, "3. Взломать терминал", true); break;
     case Screen::Combat:
       std::snprintf(stats, sizeof(stats), "ВРАГ: %d HP  ТРЕВОГА: %s", enemyHp_, alarm_ ? "ДА" : "НЕТ");
-      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);
-      renderer.drawText(toybox::kUiFontId, 14, 245, "1. Выстрел (D10 + бонус)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 315, "2. Тактика / улика", true);
-      renderer.drawText(toybox::kUiFontId, 14, 385, "3. Использовать аптечку", true);
-      renderer.drawText(toybox::kUiFontId, 14, 455, "4. Журнал событий", true); break;
+      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);\n      std::snprintf(stats, sizeof(stats), "ИНИЦИАТИВА: ТЫ %d / ВРАГ %d", playerInitiative_, enemyInitiative_);\n      renderer.drawText(toybox::kUiFontId, 14, 220, stats, true);
+      renderer.drawText(toybox::kUiFontId, 14, 265, "1. Выстрел (D10 + бонус)", true);
+      renderer.drawText(toybox::kUiFontId, 14, 335, "2. Тактика / улика", true);
+      renderer.drawText(toybox::kUiFontId, 14, 405, "3. Использовать аптечку", true);
+      renderer.drawText(toybox::kUiFontId, 14, 475, "4. Журнал событий", true); break;
     case Screen::Result:
       renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "КОНТРАКТ ВЫПОЛНЕН" : "КОНТРАКТ ПРОВАЛЕН", true);
       renderer.drawText(toybox::kUiFontId, 14, 275, "Коснись экрана для новой попытки.", true); break;
