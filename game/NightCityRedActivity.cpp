@@ -80,6 +80,8 @@ void NightCityRedActivity::choose(int row) {
         if (combatRound_.playerRun()) append("Бег: стандартное действие потрачено, +MOVE x 2 м.");
         else append("Для бега нужны доступное стандартное действие и корректный ход.");
       } else if (row == 2) {
+        const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+        if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Нельзя стрелять: травма руки или кисти."); break; }
         if (ammo_ <= 0) { append("Нет патронов: выбери перезарядку."); break; }
         if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
         --ammo_;
@@ -120,6 +122,8 @@ void NightCityRedActivity::choose(int row) {
         if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
         --medkits_; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP.");
       } else if (row == 5) {
+        const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+        if(injuryEffects.handDisabled) { append("Нельзя перезарядить оружие: кисть выведена из строя."); break; }
         if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
         ammo_ = 8; append("Перезарядка: магазин заполнен.");
       } else if (row == 6) {
@@ -192,6 +196,9 @@ void NightCityRedActivity::enemyTurn() {
     if(incoming.critical) {
       const auto injury=nightcity::rollCriticalInjury(dice_);
       nightcity::recordCriticalInjury(player,playerInjuries_,false,injury.total);
+      const auto newEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+      pendingNoActionNextTurn_=pendingNoActionNextTurn_||newEffects.noActionNextTurn;
+      pendingNoMoveNextTurn_=pendingNoMoveNextTurn_||newEffects.noMoveNextTurn;
       playerDeathSavePenalty_=player.deathSavePenalty;
       std::snprintf(line,sizeof(line),"Критическая травма тела: %s (%d).",
                     nightcity::criticalInjuryName(false,injury.total),injury.total);
@@ -201,6 +208,8 @@ void NightCityRedActivity::enemyTurn() {
   const bool over = playerDead_ || enemyHp_ <= 0;
   combatRound_.finishEnemyTurn(over);
   if(screen_==Screen::Combat && combatRound_.phase==nightcity::CombatPhase::PlayerTurn) {
+    if(pendingNoActionNextTurn_) { combatRound_.player.standardAvailable=false; pendingNoActionNextTurn_=false; append("Травма позвоночника: стандартное действие недоступно в этом ходу."); }
+    if(pendingNoMoveNextTurn_) { combatRound_.player.movementRemaining=0; pendingNoMoveNextTurn_=false; append("Травма уха: перемещение недоступно в этом ходу."); }
     const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
     combatRound_.player.moveStat=nightcity::effectiveMove(playerStats_.move,hp_,30,effects);
     combatRound_.player.movementRemaining=std::min(combatRound_.player.movementRemaining,
@@ -243,6 +252,8 @@ void NightCityRedActivity::saveCampaign() {
   state.playerBaseDeathSavePenalty=playerInjuries_.deathSavePenalty;
   state.enemyDeathSavePenalty=enemyDeathSavePenalty_;
   state.playerDead=playerDead_; state.enemyDead=enemyDead_;
+  state.pendingNoActionNextTurn=pendingNoActionNextTurn_;
+  state.pendingNoMoveNextTurn=pendingNoMoveNextTurn_;
   state.playerBodyInjuries=playerInjuries_.bodyMask; state.playerHeadInjuries=playerInjuries_.headMask;
   state.enemyBodyInjuries=enemyInjuries_.bodyMask; state.enemyHeadInjuries=enemyInjuries_.headMask;
   const int ps[10]={playerStats_.intStat,playerStats_.ref,playerStats_.dex,playerStats_.tech,playerStats_.cool,playerStats_.will,playerStats_.luck,playerStats_.move,playerStats_.body,playerStats_.emp};
@@ -285,6 +296,8 @@ bool NightCityRedActivity::loadCampaign() {
   playerInjuries_.deathSavePenalty=state.playerBaseDeathSavePenalty;
   enemyDeathSavePenalty_=state.enemyDeathSavePenalty;
   playerDead_=state.playerDead; enemyDead_=state.enemyDead;
+  pendingNoActionNextTurn_=state.pendingNoActionNextTurn;
+  pendingNoMoveNextTurn_=state.pendingNoMoveNextTurn;
   playerInjuries_.bodyMask=state.playerBodyInjuries; playerInjuries_.headMask=state.playerHeadInjuries;
   enemyInjuries_.bodyMask=state.enemyBodyInjuries; enemyInjuries_.headMask=state.enemyHeadInjuries;
   playerStats_=nightcity::CharacterStats{state.playerStats[0],state.playerStats[1],state.playerStats[2],state.playerStats[3],state.playerStats[4],state.playerStats[5],state.playerStats[6],state.playerStats[7],state.playerStats[8],state.playerStats[9]};
