@@ -4,6 +4,7 @@
 #include "../Shelf.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInputManager& i) {
   return makeUniqueNoThrow<NightCityRedActivity>(r, i);
@@ -48,9 +49,34 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Combat: {
       if (row == 2 && medkits_ > 0) { medkits_--; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP."); }
       else if (row == 0) {
-        const int roll = 1 + (std::rand() % 10);
-        if (roll + 2 >= 6) { enemyHp_ -= 8; ammo_--; append("Попадание: враг получает 8 урона."); }
-        else { ammo_--; append("Промах. Потрачен патрон."); }
+        if (ammo_ <= 0) { append("Нет патронов: нужна перезарядка."); break; }
+        --ammo_;
+        nightcity::Combatant target;
+        target.hp = enemyHp_;
+        target.maxHp = 18;
+        target.armorSp = enemyArmor_;
+        const auto shot = nightcity::resolveRangedAttack(
+            dice_, nightcity::Weapon::AssaultRifle, nightcity::Range::R13_25,
+            8, 6, target, 7, 5, 2, false);
+        char detail[112];
+        if (!shot.hit) {
+          std::snprintf(detail, sizeof(detail), "Выстрел: %d против СЛ %d — промах.", shot.attackRoll, shot.dv);
+          append(detail);
+        } else {
+          enemyHp_ = target.hp;
+          enemyArmor_ = target.armorSp;
+          std::snprintf(detail, sizeof(detail), "Попадание: %d; урон %d; ОС врага %d.",
+                        shot.attackRoll, shot.applied.hpDamage, enemyArmor_);
+          append(detail);
+          if (shot.damage.critical) {
+            const auto injury = nightcity::rollCriticalInjury(dice_);
+            nightcity::recordCriticalInjury(target, false, injury.total);
+            enemyHp_ = target.hp;
+            std::snprintf(detail, sizeof(detail), "Критическая травма: %s (%d).",
+                          nightcity::criticalInjuryName(false, injury.total), injury.total);
+            append(detail);
+          }
+        }
         if (enemyHp_ > 0) { hp_ -= alarm_ ? 5 : 3; append("Ответный огонь: потеря HP."); }
       } else if (row == 1) {
         if (clue_ > 0) { enemyHp_ -= 5; append("Использован код/улика: враг дезориентирован."); }
@@ -65,7 +91,7 @@ void NightCityRedActivity::choose(int row) {
       break;
     }
     case Screen::Result:
-      hp_ = 30; armor_ = 7; ammo_ = 8; enemyHp_ = 18; medkits_ = 1; alarm_ = false; clue_ = 0; turn_++;
+      hp_ = 30; armor_ = 7; ammo_ = 8; enemyHp_ = 18; enemyArmor_ = 7; medkits_ = 1; alarm_ = false; clue_ = 0; turn_++;
       screen_ = Screen::Intro; break;
     case Screen::Log:
       screen_ = Screen::Combat; break;
