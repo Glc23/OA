@@ -23,8 +23,8 @@ struct CampaignSave {
   int playerStats[10]={5,5,5,5,5,5,5,5,5,5};
   int enemyStats[10]={5,5,5,5,5,5,5,5,5,5};
   uint16_t playerBodyInjuries=0, playerHeadInjuries=0, enemyBodyInjuries=0, enemyHeadInjuries=0;
-  int playerSkills[11]={0,0,0,0,0,0,0,0,0,0,0};
-  int enemySkills[11]={0,0,0,0,0,0,0,0,0,0,0};
+  int playerSkills[13]={0,0,0,0,0,0,0,0,0,0,0,0,0};
+  int enemySkills[13]={0,0,0,0,0,0,0,0,0,0,0,0,0};
   std::string log;
 };
 inline uint32_t saveChecksum(const std::string& value) {
