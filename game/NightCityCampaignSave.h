@@ -69,14 +69,16 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(next==std::string::npos||next>checksumAt) next=checksumAt;
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
-  // NCR5 stores eleven player and NPC skill ranks, including Autofire.
-  if(f.size()==76) f.push_back("");
-  if(f.size()!=77 || f[0]!="NCR5") return false;
+  // NCR3 has no skills; NCR4 has ten ranks per character; NCR5 has eleven.
+  const int numericCount=f[0]=="NCR3"?53:(f[0]=="NCR4"?73:(f[0]=="NCR5"?75:0));
+  if(numericCount==0) return false;
+  if(f.size()==static_cast<size_t>(numericCount+1)) f.push_back("");
+  if(f.size()!=static_cast<size_t>(numericCount+2)) return false;
   long long v[75]={};
-  for(size_t i=1;i<76;++i) {
+  for(int i=1;i<=numericCount;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
-    if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
+    if(!e||*e!='\\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
   }
   if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
      v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
