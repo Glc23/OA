@@ -171,7 +171,7 @@ inline RangedAttackResult resolveRangedAttack(Dice& dice, Weapon weapon, Range r
 inline bool deathSave(Dice& dice, int body, Combatant& target) {
   if (target.dead || target.hp>0) return target.hp>0;
   const int roll=dice.d10();
-  const bool survived=roll!=10 && roll+target.deathSavePenalty<body;
+  const bool survived=roll!=10 && roll+target.deathSavePenalty<=body;
   ++target.deathSavePenalty; // every death-save attempt makes the next harder
   if (!survived) target.dead=true;
   return survived;
@@ -278,4 +278,85 @@ struct CombatRound {
     return true;
   }
 };
-} // namespace nightcity
+
+struct CharacterStats {
+  int intStat=5, ref=5, dex=5, tech=5, cool=5, will=5, luck=5, move=5, body=5, emp=5;
+  bool valid() const {
+    return intStat>=1&&intStat<=10&&ref>=1&&ref<=10&&dex>=1&&dex<=10&&
+      tech>=1&&tech<=10&&cool>=1&&cool<=10&&will>=1&&will<=10&&
+      luck>=1&&luck<=10&&move>=1&&move<=10&&body>=1&&body<=10&&emp>=0&&emp<=10;
+  }
+};
+struct SkillRanks {
+  int handgun=0, shoulderArms=0, brawling=0, melee=0, evasion=0, athletics=0;
+  int stealth=0, perception=0, concentration=0, firstAid=0;
+};
+struct InjuryState {
+  uint16_t bodyMask=0;
+  uint16_t headMask=0;
+  int deathSavePenalty=0;
+  bool stabilized=false;
+};
+inline bool recordCriticalInjury(Combatant& target, InjuryState& state, bool head, int total) {
+  if(total<2||total>12) return false;
+  const uint16_t bit=static_cast<uint16_t>(1u<<(total-2));
+  uint16_t& mask=head?state.headMask:state.bodyMask;
+  const bool fresh=(mask&bit)==0;
+  mask=static_cast<uint16_t>(mask|bit);
+  if(fresh && criticalInjuryRaisesDeathSavePenalty(head,total)) {
+    ++target.baseDeathSavePenalty;
+    ++target.deathSavePenalty;
+    ++state.deathSavePenalty;
+  }
+  return fresh;
+}
+enum class AttackMode : uint8_t { SingleShot, Melee, Autofire, SuppressiveFire, Explosive };
+struct AttackResolution {
+  bool hit=false;
+  int attackTotal=0;
+  int targetNumber=0;
+  int damage=0;
+  int hits=0;
+  DamageResult applied{0,false,false};
+};
+inline AttackResolution resolveMeleeAttack(Dice& dice, int attackerStat, int skill,
+    int defenderRef, int defenderDex, int evasion, Combatant& target, int damageDice=2) {
+  AttackResolution r;
+  r.attackTotal=attackerStat+skill+dice.d10();
+  r.targetNumber=defenderRef>=8 ? defenderDex+evasion+dice.d10() : 0;
+  r.hit=defenderRef>=8 ? r.attackTotal>r.targetNumber : r.attackTotal>=defenderRef+10;
+  if(!r.hit) return r;
+  int sixes=0;
+  for(int i=0;i<damageDice;++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
+  r.applied=applyAttackDamage(target,r.damage,true,sixes>=2?5:0);
+  r.hits=1;
+  return r;
+}
+inline AttackResolution resolveAutofire(Dice& dice, int attackerStat, int skill,
+    int dv, int bullets, Combatant& target) {
+  AttackResolution r;
+  if(bullets<1) return r;
+  r.attackTotal=attackerStat+skill+dice.d10();
+  r.targetNumber=dv;
+  r.hit=r.attackTotal>=dv;
+  if(!r.hit) return r;
+  r.hits=std::min(10,bullets);
+  for(int i=0;i<r.hits*2;++i) r.damage+=dice.d6();
+  r.applied=applyAttackDamage(target,r.damage);
+  return r;
+}
+inline bool resolveSuppressiveFire(Dice& dice, int attackerStat, int skill, int concentration) {
+  const int attack=attackerStat+skill+dice.d10();
+  const int resist=concentration+dice.d10();
+  return attack>resist;
+}
+inline AttackResolution resolveExplosiveAttack(Dice& dice, int damageDice,
+    bool ignoresArmor, Combatant& target) {
+  AttackResolution r;
+  r.hit=true; r.hits=1;
+  int sixes=0;
+  for(int i=0;i<damageDice;++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
+  r.applied=applyAttackDamage(target,r.damage,ignoresArmor,sixes>=2?5:0);
+  return r;
+}
+\n} // namespace nightcity
