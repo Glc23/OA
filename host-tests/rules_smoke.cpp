@@ -109,4 +109,18 @@ int main() {
   assert(runRound.finishEnemyTurn(true));
   assert(runRound.phase==nightcity::CombatPhase::CombatOver);
 
+  // Enemy-first initiative must keep both actors inside round one before advancing.
+  nightcity::CombatRound enemyFirst(5,false);
+  assert(enemyFirst.round==1 && enemyFirst.phase==nightcity::CombatPhase::EnemyTurn);
+  assert(enemyFirst.enemyStandardAction());
+  assert(enemyFirst.finishEnemyTurn());
+  assert(enemyFirst.round==1 && enemyFirst.phase==nightcity::CombatPhase::PlayerTurn);
+  assert(enemyFirst.playerMoveMetres(3));
+  assert(enemyFirst.playerStandardAction());
+  assert(enemyFirst.finishPlayerTurn());
+  assert(enemyFirst.round==2 && enemyFirst.phase==nightcity::CombatPhase::EnemyTurn);
+  assert(enemyFirst.enemyStandardAction());
+  assert(enemyFirst.finishEnemyTurn());
+  assert(enemyFirst.round==2 && enemyFirst.phase==nightcity::CombatPhase::PlayerTurn);
+
 }
