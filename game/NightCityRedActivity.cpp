@@ -72,11 +72,7 @@ void NightCityRedActivity::choose(int row) {
         const int metres = combatRound_.player.movementRemaining;
         if (metres > 0 && combatRound_.playerMoveMetres(metres)) {
           const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
-          const int recurring=nightcity::applyFootMovementInjuryDamage(
-              *([](int& hp,int& armor,int& penalty)->nightcity::Combatant* {
-                static nightcity::Combatant c; c.hp=hp; c.maxHp=30; c.armorSp=armor;
-                c.deathSavePenalty=penalty; return &c;
-              })(hp_,armor_,playerDeathSavePenalty_),effects,metres);
+          const int recurring=nightcity::applyFootMovementInjuryDamage(hp_,effects,metres);
           append(recurring>0?"Травма после движения: получено 5 прямого урона HP.":"Перемещение: использован доступный запас MOVE.");
         }
         else append("Очки перемещения закончились.");
