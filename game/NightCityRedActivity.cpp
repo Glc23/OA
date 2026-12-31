@@ -160,6 +160,14 @@ void NightCityRedActivity::saveCampaign() {
   state.armor=armor_; state.ammo=ammo_; state.eddies=eddies_; state.rep=rep_;
   state.clue=clue_; state.turn=turn_; state.enemyHp=enemyHp_; state.enemyArmor=enemyArmor_;
   state.medkits=medkits_; state.alarm=alarm_; state.finished=finished_; state.log=log_;
+  state.combatRound=combatRound_.round; state.combatPhase=static_cast<int>(combatRound_.phase);
+  state.playerMoveRemaining=combatRound_.player.movementRemaining;
+  state.enemyMoveRemaining=combatRound_.enemy.movementRemaining;
+  state.playerInitiative=playerInitiative_; state.enemyInitiative=enemyInitiative_;
+  state.playerActsFirst=playerActsFirst_;
+  state.playerStandardAvailable=combatRound_.player.standardAvailable;
+  state.enemyStandardAvailable=combatRound_.enemy.standardAvailable;
+  state.diceState=dice_.state;
   const std::string encoded=nightcity::encodeCampaignSave(state);
   Storage.ensureDirectoryExists("/.crosspoint");
   Storage.writeFile("/.crosspoint/nightcityred.sav", String(encoded.c_str()));
@@ -173,6 +181,16 @@ bool NightCityRedActivity::loadCampaign() {
   armor_=state.armor; ammo_=state.ammo; eddies_=state.eddies; rep_=state.rep;
   clue_=state.clue; turn_=state.turn; enemyHp_=state.enemyHp; enemyArmor_=state.enemyArmor;
   medkits_=state.medkits; alarm_=state.alarm; finished_=state.finished; log_=state.log;
+  playerInitiative_=state.playerInitiative; enemyInitiative_=state.enemyInitiative;
+  playerActsFirst_=state.playerActsFirst; initiativeRolled_=screen_==Screen::Combat;
+  combatRound_=nightcity::CombatRound(5,playerActsFirst_);
+  combatRound_.round=state.combatRound;
+  combatRound_.phase=static_cast<nightcity::CombatPhase>(state.combatPhase);
+  combatRound_.player.movementRemaining=state.playerMoveRemaining;
+  combatRound_.enemy.movementRemaining=state.enemyMoveRemaining;
+  combatRound_.player.standardAvailable=state.playerStandardAvailable;
+  combatRound_.enemy.standardAvailable=state.enemyStandardAvailable;
+  dice_.state=state.diceState;
   return true;
 }
 
