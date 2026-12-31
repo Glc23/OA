@@ -16,9 +16,11 @@ void NightCityRedActivity::onEnter() {
   requestUpdate();
 }
 void NightCityRedActivity::append(const char* s) {
-  if (!log_.empty()) log_ += "\n";
+  if (!log_.empty()) log_ += "
+";
   log_ += s;
-  if (log_.size() > 900) log_.erase(0, log_.find('\n') + 1);
+  if (log_.size() > 900) log_.erase(0, log_.find('
+') + 1);
 }
 void NightCityRedActivity::beginCombat() {
   const auto order = nightcity::rollInitiativeOrder(dice_, 8, 6);
@@ -185,7 +187,9 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId, 14, 345, "3. Взломать терминал", true); break;
     case Screen::Combat:
       std::snprintf(stats, sizeof(stats), "ВРАГ: %d HP  ТРЕВОГА: %s", enemyHp_, alarm_ ? "ДА" : "НЕТ");
-      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);\n      std::snprintf(stats, sizeof(stats), "ИНИЦИАТИВА: ТЫ %d / ВРАГ %d", playerInitiative_, enemyInitiative_);\n      renderer.drawText(toybox::kUiFontId, 14, 220, stats, true);
+      renderer.drawText(toybox::kUiFontId, 14, 195, stats, true);
+      std::snprintf(stats, sizeof(stats), "ИНИЦИАТИВА: ТЫ %d / ВРАГ %d", playerInitiative_, enemyInitiative_);
+      renderer.drawText(toybox::kUiFontId, 14, 220, stats, true);
       renderer.drawText(toybox::kUiFontId, 14, 265, "1. Выстрел (D10 + бонус)", true);
       renderer.drawText(toybox::kUiFontId, 14, 335, "2. Тактика / улика", true);
       renderer.drawText(toybox::kUiFontId, 14, 405, "3. Использовать аптечку", true);
