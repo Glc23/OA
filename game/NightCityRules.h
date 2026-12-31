@@ -293,6 +293,7 @@ struct CharacterStats {
       luck>=1&&luck<=10&&move>=1&&move<=10&&body>=1&&body<=10&&emp>=0&&emp<=10;
   }
 };
+enum class SkillId : uint8_t { Handgun, ShoulderArms, Brawling, Melee, Evasion, Athletics, Stealth, Perception, Concentration, FirstAid };
 struct SkillRanks {
   int handgun=0, shoulderArms=0, brawling=0, melee=0, evasion=0, athletics=0;
   int stealth=0, perception=0, concentration=0, firstAid=0;
@@ -304,6 +305,36 @@ struct SkillRanks {
       concentration>=0&&concentration<=10&&firstAid>=0&&firstAid<=10;
   }
 };
+inline int skillRank(const SkillRanks& s, SkillId id) {
+  switch(id) {
+    case SkillId::Handgun:return s.handgun;
+    case SkillId::ShoulderArms:return s.shoulderArms;
+    case SkillId::Brawling:return s.brawling;
+    case SkillId::Melee:return s.melee;
+    case SkillId::Evasion:return s.evasion;
+    case SkillId::Athletics:return s.athletics;
+    case SkillId::Stealth:return s.stealth;
+    case SkillId::Perception:return s.perception;
+    case SkillId::Concentration:return s.concentration;
+    case SkillId::FirstAid:return s.firstAid;
+  }
+  return 0;
+}
+inline int skillBaseStat(const CharacterStats& s, SkillId id) {
+  switch(id) {
+    case SkillId::Handgun: case SkillId::ShoulderArms:return s.ref;
+    case SkillId::Brawling: case SkillId::Melee: case SkillId::Evasion:
+    case SkillId::Athletics: case SkillId::Stealth:return s.dex;
+    case SkillId::Perception:return s.intStat;
+    case SkillId::Concentration:return s.will;
+    case SkillId::FirstAid:return s.tech;
+  }
+  return 0;
+}
+inline Check skillCheck(Dice& dice, const CharacterStats& stats,
+                        const SkillRanks& ranks, SkillId id, int dv, int modifier=0) {
+  return skillCheck(dice,skillBaseStat(stats,id),skillRank(ranks,id),dv,modifier);
+}
 struct InjuryState {
   uint16_t bodyMask=0;
   uint16_t headMask=0;
