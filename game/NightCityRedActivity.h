@@ -19,6 +19,11 @@ class NightCityRedActivity final : public Activity {
   int role_ = 0, hp_ = 30, armor_ = 7, ammo_ = 8, eddies_ = 120, rep_ = 0;
   int clue_ = 0, turn_ = 0, enemyHp_ = 18, enemyArmor_ = 7, medkits_ = 1;
   int playerInitiative_ = 0, enemyInitiative_ = 0;
+  nightcity::CharacterStats playerStats_{5,8,6,5,6,5,5,5,5,5};
+  nightcity::CharacterStats enemyStats_{4,6,5,3,4,4,3,4,5,3};
+  nightcity::InjuryState playerInjuries_{}, enemyInjuries_{};
+  int playerDeathSavePenalty_=0, enemyDeathSavePenalty_=0;
+  bool playerDead_=false, enemyDead_=false;
   bool playerActsFirst_ = true, initiativeRolled_ = false;
   nightcity::Dice dice_{0xC0FFEEu};
   nightcity::CombatRound combatRound_{5,true};
