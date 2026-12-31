@@ -32,6 +32,35 @@ inline int rangedDv(Weapon weapon, Range range) {
   return dv[static_cast<unsigned>(weapon)][static_cast<unsigned>(range)];
 }
 
+
+inline int rollInitiative(Dice& dice, int ref) { return ref+dice.d10(); }
+inline void rerollInitiativeTie(Dice& dice, int refA, int refB, int& totalA, int& totalB) {
+  while(totalA==totalB) { totalA=rollInitiative(dice,refA); totalB=rollInitiative(dice,refB); }
+}
+struct CombatTurn {
+  int movementRemaining;
+  bool standardActionAvailable=true;
+  bool movementStarted=false;
+  explicit CombatTurn(int moveStat) : movementRemaining(std::max(0,moveStat)*2) {}
+  bool spendMovement(int metres) {
+    if(metres<0 || metres>movementRemaining) return false;
+    movementStarted=true;
+    movementRemaining-=metres;
+    return true;
+  }
+  bool spendStandardAction() {
+    if(!standardActionAvailable) return false;
+    standardActionAvailable=false;
+    return true;
+  }
+  // Run is the standard action that grants a second MOVE x 2 movement.
+  bool spendRun(int moveStat) {
+    if(!movementStarted || !spendStandardAction()) return false;
+    movementRemaining+=std::max(0,moveStat)*2;
+    return true;
+  }
+};
+
 struct CriticalInjuryRoll { int die1; int die2; int total; };
 inline bool criticalInjuryTriggered(const int* damageDice, std::size_t count) {
   int sixes=0;
