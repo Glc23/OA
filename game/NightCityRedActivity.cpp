@@ -1,8 +1,8 @@
 #include "NightCityRedActivity.h"
 #include <Memory.h>
-#include "../apps_local/ui/ToyboxFonts.h"
-#include "../apps_local/ui/ToyboxTheme.h"
-#include "../apps_local/Shelf.h"
+#include "../ui/ToyboxFonts.h"
+#include "../ui/ToyboxTheme.h"
+#include "../Shelf.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -78,7 +78,7 @@ void NightCityRedActivity::loop() {
   int x = 0, y = 0;
   if (!mappedInput.wasScreenTapped(x, y)) return;
   if (y < 95) { screen_ = Screen::Intro; requestUpdate(); return; }
-  choose(y < 260 ? 0 : y < 430 ? 1 : y < 610 ? 2 : 3);
+  int row = y < 260 ? 0 : y < 430 ? 1 : y < 610 ? 2 : 3;\n  if (screen_ == Screen::Role) row = y < 275 ? 0 : y < 330 ? 1 : y < 390 ? 2 : y < 445 ? 3 : 4;\n  choose(row);
 }
 void NightCityRedActivity::render(RenderLock&&) {
   renderer.clearScreen();
