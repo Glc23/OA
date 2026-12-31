@@ -17,6 +17,7 @@ class NightCityRedActivity final : public Activity {
   enum class Screen : uint8_t { Intro, Role, Briefing, Choice, Combat, Result, Log, Menu, Character };
   Screen screen_ = Screen::Menu;
   Screen resumeScreen_ = Screen::Intro;
+  int characterPage_ = 0;
   int role_ = 0, hp_ = 30, armor_ = 7, ammo_ = 8, eddies_ = 120, rep_ = 0;
   int clue_ = 0, turn_ = 0, enemyHp_ = 18, enemyArmor_ = 7, medkits_ = 1;
   int playerInitiative_ = 0, enemyInitiative_ = 0;
