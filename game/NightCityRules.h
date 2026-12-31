@@ -86,14 +86,14 @@ inline CriticalInjuryRoll rollCriticalInjury(Dice& dice) {
 }
 inline const char* criticalInjuryName(bool head, int total) {
   static constexpr const char* body[11]={
-    "Оторванная рука","Оторванная кисть","Разрыв лёгкого","Перелом рёбер",
-    "Перелом руки","Инородное тело","Перелом ноги","Разрыв мышц",
-    "Травма позвоночника","Раздробленные пальцы","Оторванная нога"
+    "Отсечённая рука","Отсечённая кисть","Коллапс лёгкого","Сломанные рёбра",
+    "Сломанная рука","Инородное тело","Сломанная нога","Разрыв мышцы",
+    "Травма позвоночника","Раздробленные пальцы","Отсечённая нога"
   };
   static constexpr const char* headNames[11]={
-    "Потеря глаза","Травма мозга","Повреждение глаза","Сотрясение",
-    "Перелом челюсти","Инородное тело","Хлыстовая травма шеи","Трещина черепа",
-    "Повреждение уха","Раздавленная трахея","Потеря уха"
+    "Потерянный глаз","Травма мозга","Повреждённый глаз","Сотрясение",
+    "Сломанная челюсть","Инородное тело","Хлыстовая травма","Трещина черепа",
+    "Повреждённое ухо","Раздавленная трахея","Потерянное ухо"
   };
   if(total<2||total>12) return "Некорректный результат";
   return head?headNames[total-2]:body[total-2];
@@ -293,12 +293,12 @@ struct CharacterStats {
       luck>=1&&luck<=10&&move>=1&&move<=10&&body>=1&&body<=10&&emp>=0&&emp<=10;
   }
 };
-enum class SkillId : uint8_t { Handgun, ShoulderArms, Brawling, Melee, Evasion, Athletics, Stealth, Perception, Concentration, FirstAid };
+enum class SkillId : uint8_t { Handgun, ShoulderArms, Autofire, Brawling, Melee, Evasion, Athletics, Stealth, Perception, Concentration, FirstAid };
 struct SkillRanks {
-  int handgun=0, shoulderArms=0, brawling=0, melee=0, evasion=0, athletics=0;
+  int handgun=0, shoulderArms=0, autofire=0, brawling=0, melee=0, evasion=0, athletics=0;
   int stealth=0, perception=0, concentration=0, firstAid=0;
   bool valid() const {
-    return handgun>=0&&handgun<=10&&shoulderArms>=0&&shoulderArms<=10&&
+    return handgun>=0&&handgun<=10&&shoulderArms>=0&&shoulderArms<=10&&autofire>=0&&autofire<=10&&
       brawling>=0&&brawling<=10&&melee>=0&&melee<=10&&
       evasion>=0&&evasion<=10&&athletics>=0&&athletics<=10&&
       stealth>=0&&stealth<=10&&perception>=0&&perception<=10&&
@@ -309,6 +309,7 @@ inline int skillRank(const SkillRanks& s, SkillId id) {
   switch(id) {
     case SkillId::Handgun:return s.handgun;
     case SkillId::ShoulderArms:return s.shoulderArms;
+    case SkillId::Autofire:return s.autofire;
     case SkillId::Brawling:return s.brawling;
     case SkillId::Melee:return s.melee;
     case SkillId::Evasion:return s.evasion;
@@ -322,7 +323,7 @@ inline int skillRank(const SkillRanks& s, SkillId id) {
 }
 inline int skillBaseStat(const CharacterStats& s, SkillId id) {
   switch(id) {
-    case SkillId::Handgun: case SkillId::ShoulderArms:return s.ref;
+    case SkillId::Handgun: case SkillId::ShoulderArms: case SkillId::Autofire:return s.ref;
     case SkillId::Brawling: case SkillId::Melee: case SkillId::Evasion:
     case SkillId::Athletics: case SkillId::Stealth:return s.dex;
     case SkillId::Perception:return s.intStat;
@@ -363,36 +364,77 @@ struct AttackResolution {
   int hits=0;
   DamageResult applied{0,false,false};
 };
-inline AttackResolution resolveMeleeAttack(Dice& dice, int attackerStat, int skill,
-    int defenderRef, int defenderDex, int evasion, Combatant& target, int damageDice=2) {
+inline DamageResult applyMeleeDamage(Combatant& target, int rolledDamage,
+                                      bool ignoresHalfArmor, int criticalBonus=0) {
+  const int effectiveSp=ignoresHalfArmor ? (target.armorSp+1)/2 : target.armorSp;
+  const int hpDamage=std::max(0,rolledDamage-effectiveSp)+std::max(0,criticalBonus);
+  if(rolledDamage>effectiveSp && target.armorSp>0) --target.armorSp;
+  const bool mortallyWounded=target.hp<=0;
+  target.hp-=hpDamage;
+  if(mortallyWounded && hpDamage>0) ++target.deathSavePenalty;
+  return {hpDamage,rolledDamage>effectiveSp,false};
+}
+inline AttackResolution resolveMeleeAttack(Dice& dice, int attackerDex, int meleeSkill,
+    int defenderDex, int evasionSkill, Combatant& target, int damageDice=2) {
   AttackResolution r;
-  r.attackTotal=attackerStat+skill+dice.d10();
-  r.targetNumber=defenderRef>=8 ? defenderDex+evasion+dice.d10() : 0;
-  r.hit=defenderRef>=8 ? r.attackTotal>r.targetNumber : r.attackTotal>=defenderRef+10;
+  r.attackTotal=attackerDex+meleeSkill+dice.d10();
+  r.targetNumber=defenderDex+evasionSkill+dice.d10();
+  r.hit=r.attackTotal>r.targetNumber; // defender wins ties
   if(!r.hit) return r;
   int sixes=0;
   for(int i=0;i<std::max(0,std::min(20,damageDice));++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
-  r.applied=applyAttackDamage(target,r.damage,true,sixes>=2?5:0);
+  r.applied=applyMeleeDamage(target,r.damage,true,sixes>=2?5:0);
   r.hits=1;
   return r;
 }
-inline AttackResolution resolveAutofire(Dice& dice, int attackerStat, int skill,
-    int dv, int bullets, Combatant& target) {
+inline AttackResolution resolveBrawlingAttack(Dice& dice, int attackerDex, int brawlingSkill,
+    int defenderDex, int evasionSkill, int body, Combatant& target, bool cyberarm=false) {
+  const int diceCount=body>=11?4:(body>=7?3:((body>=5||cyberarm)?2:1));
   AttackResolution r;
-  if(bullets<1) return r;
-  r.attackTotal=attackerStat+skill+dice.d10();
-  r.targetNumber=dv;
-  r.hit=r.attackTotal>=dv;
+  r.attackTotal=attackerDex+brawlingSkill+dice.d10();
+  r.targetNumber=defenderDex+evasionSkill+dice.d10();
+  r.hit=r.attackTotal>r.targetNumber;
   if(!r.hit) return r;
-  r.hits=std::min(10,bullets);
-  for(int i=0;i<r.hits*2;++i) r.damage+=dice.d6();
-  r.applied=applyAttackDamage(target,r.damage);
+  int sixes=0;
+  for(int i=0;i<diceCount;++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
+  r.applied=applyMeleeDamage(target,r.damage,false,sixes>=2?5:0);
+  r.hits=1;
   return r;
 }
-inline bool resolveSuppressiveFire(Dice& dice, int attackerStat, int skill, int concentration) {
-  const int attack=attackerStat+skill+dice.d10();
-  const int resist=concentration+dice.d10();
-  return attack>resist;
+inline int autofireDv(Weapon weapon, Range range) {
+  static constexpr int table[2][5]={{20,17,20,25,30},{22,20,17,20,25}};
+  const unsigned r=static_cast<unsigned>(range);
+  if(r>=5) return -1;
+  if(weapon==Weapon::SMG) return table[0][r];
+  if(weapon==Weapon::AssaultRifle) return table[1][r];
+  return -1;
+}
+inline AttackResolution resolveAutofire(Dice& dice, int attackerRef, int autofireSkill,
+    int dv, int maxMultiplier, Combatant& target, int targetRef=0,
+    int targetDex=0, int evasionSkill=0, bool defenderDodges=false) {
+  AttackResolution r;
+  if(dv<0 || (maxMultiplier!=3 && maxMultiplier!=4)) return r;
+  r.attackTotal=attackerRef+autofireSkill+dice.d10();
+  r.targetNumber=dv;
+  if(defenderDodges && targetRef>=8) {
+    r.hits=targetDex+evasionSkill+dice.d10();
+    r.hit=r.attackTotal>r.hits;
+  } else {
+    r.hit=r.attackTotal>dv; // defender wins a tie
+  }
+  if(!r.hit) { r.hits=0; return r; }
+  const int multiplier=std::min(maxMultiplier,r.attackTotal-dv);
+  const int d1=dice.d6(), d2=dice.d6();
+  r.damage=(d1+d2)*multiplier;
+  r.hits=multiplier;
+  r.applied=applyAttackDamage(target,r.damage,false,(d1==6&&d2==6)?5:0);
+  return r;
+}
+inline bool resolveSuppressiveFire(Dice& dice, int attackerRef, int autofireSkill,
+                                   int defenderWill, int concentration) {
+  const int attack=attackerRef+autofireSkill+dice.d10();
+  const int resist=defenderWill+concentration+dice.d10();
+  return attack>resist; // defender wins a tie; true means forced to seek cover
 }
 inline AttackResolution resolveExplosiveAttack(Dice& dice, int damageDice,
     bool ignoresArmor, Combatant& target) {
