@@ -1,6 +1,38 @@
 #include "../game/NightCityCampaignSave.h"
 #include <cassert>
 #include <string>
+#include <vector>
+#include <cstdio>
+
+static unsigned legacyChecksum(const std::string& value) {
+  unsigned hash=2166136261u;
+  for(unsigned char ch:value) { hash^=ch; hash*=16777619u; }
+  return hash;
+}
+static std::string makeLegacy(const nightcity::CampaignSave& source,int version) {
+  const std::string current=nightcity::encodeCampaignSave(source);
+  const size_t checksumAt=current.rfind('|');
+  std::vector<std::string> fields;
+  size_t pos=0;
+  while(pos<checksumAt) {
+    size_t next=current.find('|',pos);
+    if(next==std::string::npos||next>checksumAt) next=checksumAt;
+    fields.push_back(current.substr(pos,next-pos)); pos=next+1;
+  }
+  std::string payload=version==3?"NCR3":"NCR4";
+  for(int i=1;i<=53;++i) payload+="|"+fields[i];
+  if(version==4) {
+    for(int i : {0,1,3,4,5,6,7,8,9}) payload+="|"+fields[54+i];
+    for(int i : {0,1,3,4,5,6,7,8,9}) payload+="|"+fields[65+i];
+  }
+  payload+="|";
+  char sum[16]; std::snprintf(sum,sizeof(sum),"|%08x",legacyChecksum(payload.c_str()));
+  // Recompute over payload without relying on the temporary trailing separator.
+  const unsigned checksum=legacyChecksum(payload);
+  std::snprintf(sum,sizeof(sum),"|%08x",checksum);
+  return payload+sum;
+}
+
 
 int main() {
   nightcity::CampaignSave source;
@@ -52,6 +84,24 @@ int main() {
   nightcity::CampaignSave emptyLoaded;
   assert(nightcity::decodeCampaignSave(emptyEncoded,emptyLoaded));
   assert(emptyLoaded.log.empty() && emptyLoaded.hp==30);
+
+  // Older saves migrate in-memory to the current NCR5 representation.
+  for(int version : {3,4}) {
+    const std::string legacy=makeLegacy(source,version);
+    nightcity::CampaignSave migrated;
+    assert(nightcity::decodeCampaignSave(legacy,migrated));
+    assert(migrated.hp==source.hp && migrated.playerStats[1]==source.playerStats[1]);
+    if(version==3) {
+      for(int i=0;i<11;++i) assert(migrated.playerSkills[i]==0 && migrated.enemySkills[i]==0);
+    } else {
+      assert(migrated.playerSkills[1]==source.playerSkills[1]);
+      assert(migrated.playerSkills[2]==0); // New Autofire rank.
+      assert(migrated.playerSkills[8]==source.playerSkills[7]);
+      assert(migrated.enemySkills[1]==source.enemySkills[1]);
+      assert(migrated.enemySkills[2]==0);
+    }
+    assert(nightcity::decodeCampaignSave(nightcity::encodeCampaignSave(migrated),emptyLoaded));
+  }
 
   std::string corrupt=encoded;
   corrupt[corrupt.find("17")]='8';
