@@ -242,8 +242,16 @@ struct CombatRound {
   }
   bool finishPlayerTurn() {
     if(phase!=CombatPhase::PlayerTurn) return false;
+    if(playerFirst) {
+      phase=CombatPhase::EnemyTurn;
+      enemy.reset();
+      return true;
+    }
+    // When the enemy has initiative, the player's turn closes the round.
+    ++round;
+    player.reset(); enemy.reset();
+    playerActed=false; enemyActed=false;
     phase=CombatPhase::EnemyTurn;
-    enemy.reset();
     return true;
   }
   bool enemyMoveMetres(int metres) {
@@ -257,6 +265,12 @@ struct CombatRound {
   bool finishEnemyTurn(bool combatOver=false) {
     if(phase!=CombatPhase::EnemyTurn) return false;
     if(combatOver) { phase=CombatPhase::CombatOver; return true; }
+    if(!playerFirst) {
+      // The first actor's turn is followed by the other combatant in the same round.
+      player.reset();
+      phase=CombatPhase::PlayerTurn;
+      return true;
+    }
     ++round;
     player.reset(); enemy.reset();
     playerActed=false; enemyActed=false;
