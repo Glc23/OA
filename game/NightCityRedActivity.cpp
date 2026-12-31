@@ -28,15 +28,13 @@ void NightCityRedActivity::beginCombat() {
   enemyInitiative_ = order.firstIsA ? order.second : order.first;
   playerActsFirst_ = order.firstIsA;
   initiativeRolled_ = true;
+  combatRound_ = nightcity::CombatRound(5, playerActsFirst_);
+  screen_ = Screen::Combat;
   char line[96];
   std::snprintf(line, sizeof(line), "Инициатива: ты %d, враг %d. %s ходит первым.",
                 playerInitiative_, enemyInitiative_, playerActsFirst_ ? "Ты" : "Враг");
   append(line);
-  if (!playerActsFirst_ && enemyHp_ > 0) {
-    hp_ -= alarm_ ? 5 : 3;
-    append("Враг выиграл инициативу и атаковал первым.");
-  }
-  screen_ = Screen::Combat;
+  if (!playerActsFirst_) enemyTurn();
 }
 void NightCityRedActivity::choose(int row) {
   switch (screen_) {
@@ -59,20 +57,26 @@ void NightCityRedActivity::choose(int row) {
       } else if (row == 1) {
         eddies_ -= 30; ammo_--; enemyHp_ -= 8; alarm_ = true;
         append("Подкуп охранника провалился; началась перестрелка.");
-        screen_ = Screen::Combat;
+        beginCombat();
       } else {
         clue_++; append("Ты изучил терминал: найден код доступа."); beginCombat();
       }
       break;
     case Screen::Combat: {
-      if (row == 2 && medkits_ > 0) { medkits_--; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP."); }
-      else if (row == 0) {
-        if (ammo_ <= 0) { append("Нет патронов: нужна перезарядка."); break; }
+      if (row == 0) {
+        const int metres = std::min(5, combatRound_.player.movementRemaining);
+        if (metres > 0 && combatRound_.playerMoveMetres(metres))
+          append("Перемещение: потрачено 5 м или остаток движения.");
+        else append("Очки перемещения закончились.");
+      } else if (row == 1) {
+        if (combatRound_.playerRun()) append("Бег: стандартное действие потрачено, +MOVE x 2 м.");
+        else append("Для бега нужны доступное стандартное действие и корректный ход.");
+      } else if (row == 2) {
+        if (ammo_ <= 0) { append("Нет патронов: выбери перезарядку."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
         --ammo_;
         nightcity::Combatant target;
-        target.hp = enemyHp_;
-        target.maxHp = 18;
-        target.armorSp = enemyArmor_;
+        target.hp = enemyHp_; target.maxHp = 18; target.armorSp = enemyArmor_;
         const auto shot = nightcity::resolveRangedAttack(
             dice_, nightcity::Weapon::AssaultRifle, nightcity::Range::R13_25,
             8, 6, target, 7, 5, 2, false);
@@ -81,8 +85,7 @@ void NightCityRedActivity::choose(int row) {
           std::snprintf(detail, sizeof(detail), "Выстрел: %d против СЛ %d — промах.", shot.attackRoll, shot.dv);
           append(detail);
         } else {
-          enemyHp_ = target.hp;
-          enemyArmor_ = target.armorSp;
+          enemyHp_ = target.hp; enemyArmor_ = target.armorSp;
           std::snprintf(detail, sizeof(detail), "Попадание: %d; урон %d; ОС врага %d.",
                         shot.attackRoll, shot.applied.hpDamage, enemyArmor_);
           append(detail);
@@ -95,16 +98,23 @@ void NightCityRedActivity::choose(int row) {
             append(detail);
           }
         }
-        if (enemyHp_ > 0) { hp_ -= alarm_ ? 5 : 3; append("Ответный огонь: потеря HP."); }
-      } else if (row == 1) {
+        checkCombatEnd();
+      } else if (row == 3) {
+        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
         if (clue_ > 0) { enemyHp_ -= 5; append("Использован код/улика: враг дезориентирован."); }
-        else { hp_ -= 2; append("Ты укрылся: получен лёгкий урон."); }
-      } else { screen_ = Screen::Log; break; }
-      if (hp_ <= 0 || enemyHp_ <= 0 || ammo_ <= 0) {
-        finished_ = enemyHp_ <= 0 && hp_ > 0;
-        if (finished_) { eddies_ += 180; rep_++; append("Контракт выполнен: +180 эдди, репутация +1."); }
-        else append("Контракт сорван. Нужна другая тактика.");
-        screen_ = Screen::Result;
+        else { append("Ты занял укрытие: тактическое действие выполнено."); }
+        checkCombatEnd();
+      } else if (row == 4) {
+        if (medkits_ <= 0) { append("Аптечек нет."); break; }
+        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
+        --medkits_; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Аптечка: +8 HP.");
+      } else if (row == 5) {
+        if (!combatRound_.playerStandardAction()) { append("Стандартное действие уже потрачено."); break; }
+        ammo_ = 8; append("Перезарядка: магазин заполнен.");
+      } else if (row == 6) {
+        finishPlayerTurn();
+      } else {
+        screen_ = Screen::Log;
       }
       break;
     }
@@ -116,6 +126,32 @@ void NightCityRedActivity::choose(int row) {
   }
   saveCampaign();
   requestUpdate();
+}
+
+
+void NightCityRedActivity::checkCombatEnd() {
+  if (hp_ > 0 && enemyHp_ > 0) return;
+  finished_ = enemyHp_ <= 0 && hp_ > 0;
+  if (finished_) { eddies_ += 180; rep_++; append("Контракт выполнен: +180 эдди, репутация +1."); }
+  else append("Контракт сорван. Нужна другая тактика.");
+  screen_ = Screen::Result;
+}
+void NightCityRedActivity::enemyTurn() {
+  if (screen_ != Screen::Combat || combatRound_.phase != nightcity::CombatPhase::EnemyTurn) return;
+  combatRound_.enemyMoveMetres(2);
+  if (enemyHp_ > 0 && combatRound_.enemyStandardAction()) {
+    hp_ -= alarm_ ? 5 : 3;
+    append("Ход противника: перемещение 2 м и атака.");
+  }
+  const bool over = hp_ <= 0 || enemyHp_ <= 0;
+  combatRound_.finishEnemyTurn(over);
+  checkCombatEnd();
+}
+void NightCityRedActivity::finishPlayerTurn() {
+  if (screen_ != Screen::Combat || combatRound_.phase != nightcity::CombatPhase::PlayerTurn) return;
+  checkCombatEnd();
+  if (screen_ != Screen::Combat) return;
+  if (combatRound_.finishPlayerTurn()) enemyTurn();
 }
 
 void NightCityRedActivity::saveCampaign() {
