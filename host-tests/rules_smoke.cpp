@@ -1,4 +1,5 @@
 #include "../game/NightCityRules.h"
+#include "../game/NightCityCampaignSave.h"
 #include <cassert>
 #include <string>
 
