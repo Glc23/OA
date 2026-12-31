@@ -13,7 +13,8 @@ std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInp
 void NightCityRedActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
-  if (!loadCampaign()) screen_ = Screen::Intro;
+  if (loadCampaign()) screen_ = Screen::Menu;
+  else { screen_ = Screen::Menu; resumeScreen_ = Screen::Intro; }
   requestUpdate();
 }
 void NightCityRedActivity::append(const char* s) {
@@ -42,6 +43,30 @@ void NightCityRedActivity::beginCombat() {
 }
 void NightCityRedActivity::choose(int row) {
   switch (screen_) {
+    case Screen::Menu:
+      if (row == 0) {
+        hp_=30; armor_=7; ammo_=8; eddies_=120; rep_=0; clue_=0; turn_=0;
+        enemyHp_=18; enemyArmor_=7; medkits_=1; alarm_=false; finished_=false;
+        playerInjuries_={}; enemyInjuries_={}; playerDeathSavePenalty_=0;
+        enemyDeathSavePenalty_=0; playerDead_=false; enemyDead_=false;
+        pendingNoActionNextTurn_=false; pendingNoMoveNextTurn_=false;
+        log_.clear(); dice_.state=0xC0FFEEu; role_=0;
+        resumeScreen_=Screen::Intro; screen_=Screen::Intro;
+        append("New campaign started.");
+      } else if (row == 1) {
+        screen_=resumeScreen_;
+      } else if (row == 2) {
+        screen_=Screen::Character;
+      } else if (row == 3) {
+        saveCampaign(); append("Campaign saved.");
+        screen_=Screen::Menu;
+      } else if (row == 4) {
+        if (loadCampaign()) screen_=resumeScreen_;
+        else append("No valid save found.");
+      }
+      break;
+    case Screen::Character:
+      screen_=Screen::Menu; break;
     case Screen::Intro:
       screen_ = Screen::Role; break;
     case Screen::Role:
@@ -187,6 +212,7 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Log:
       screen_ = Screen::Combat; break;
   }
+  if (screen_ != Screen::Menu && screen_ != Screen::Character) resumeScreen_=screen_;
   saveCampaign();
   requestUpdate();
 }
@@ -270,7 +296,8 @@ void NightCityRedActivity::finishPlayerTurn() {
 
 void NightCityRedActivity::saveCampaign() {
   nightcity::CampaignSave state;
-  state.screen=static_cast<int>(screen_); state.role=role_; state.hp=hp_;
+  state.screen=static_cast<int>((screen_==Screen::Menu || screen_==Screen::Character) ? resumeScreen_ : screen_);
+  state.role=role_; state.hp=hp_;
   state.armor=armor_; state.ammo=ammo_; state.eddies=eddies_; state.rep=rep_;
   state.clue=clue_; state.turn=turn_; state.enemyHp=enemyHp_; state.enemyArmor=enemyArmor_;
   state.medkits=medkits_; state.alarm=alarm_; state.finished=finished_; state.log=log_;
@@ -311,7 +338,7 @@ bool NightCityRedActivity::loadCampaign() {
   nightcity::CampaignSave state;
   if (!nightcity::recoverCampaignSave(std::string(raw.c_str(),raw.length()),
       std::string(backup.c_str(),backup.length()),state)) return false;
-  screen_=static_cast<Screen>(state.screen); role_=state.role; hp_=state.hp;
+  screen_=static_cast<Screen>(state.screen); resumeScreen_=screen_; role_=state.role; hp_=state.hp;
   armor_=state.armor; ammo_=state.ammo; eddies_=state.eddies; rep_=state.rep;
   clue_=state.clue; turn_=state.turn; enemyHp_=state.enemyHp; enemyArmor_=state.enemyArmor;
   medkits_=state.medkits; alarm_=state.alarm; finished_=state.finished; log_=state.log;
@@ -347,105 +374,156 @@ bool NightCityRedActivity::loadCampaign() {
 
 void NightCityRedActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-    shelf::leave(renderer, mappedInput);
+    if (screen_==Screen::Character) screen_=Screen::Menu;
+    else shelf::leave(renderer, mappedInput);
+    requestUpdate();
     return;
   }
-  int x = 0, y = 0;
-  if (!mappedInput.wasScreenTapped(x, y)) return;
-
-  // Hit regions follow the actual labels on the 480x800 portrait screen.
-  // Do not interpret the header as a global "reset" button.
-  switch (screen_) {
-    case Screen::Intro:
-    case Screen::Briefing:
-    case Screen::Result:
-    case Screen::Log:
-      choose(0);
-      return;
+  int x=0,y=0;
+  if (!mappedInput.wasScreenTapped(x,y)) return;
+  switch(screen_) {
+    case Screen::Menu:
+      if(y>=205 && y<275) choose(0);
+      else if(y>=275 && y<345) choose(1);
+      else if(y>=345 && y<415) choose(2);
+      else if(y>=415 && y<485) choose(3);
+      else if(y>=485 && y<555) choose(4);
+      break;
+    case Screen::Character:
+      if(y>=650) choose(0);
+      break;
+    case Screen::Intro: choose(0); break;
     case Screen::Role:
-      if (y >= 220 && y < 275) choose(0);
-      else if (y >= 275 && y < 330) choose(1);
-      else if (y >= 330 && y < 385) choose(2);
-      else if (y >= 385 && y < 440) choose(3);
-      else if (y >= 440 && y < 500) choose(4);
-      return;
+      if(y>=220 && y<275) choose(0);
+      else if(y>=275 && y<330) choose(1);
+      else if(y>=330 && y<385) choose(2);
+      else if(y>=385 && y<440) choose(3);
+      else if(y>=440 && y<500) choose(4);
+      break;
+    case Screen::Briefing: choose(0); break;
     case Screen::Choice:
-      if (y >= 185 && y < 250) choose(0);
-      else if (y >= 250 && y < 320) choose(1);
-      else if (y >= 320 && y < 390) choose(2);
-      return;
+      if(y>=185 && y<250) choose(0);
+      else if(y>=250 && y<320) choose(1);
+      else if(y>=320 && y<390) choose(2);
+      break;
     case Screen::Combat:
-      if (y >= 255 && y < 300) choose(0);
-      else if (y >= 300 && y < 345) choose(1);
-      else if (y >= 345 && y < 390) choose(2);
-      else if (y >= 390 && y < 435) choose(3);
-      else if (y >= 435 && y < 480) choose(4);
-      else if (y >= 480 && y < 525) choose(5);
-      else if (y >= 525 && y < 570) choose(6);
-      else if (y >= 570 && y < 615) choose(7);
-      else if (y >= 615 && y < 660) choose(8);
-      return;
+      if(y>=260 && y<302) choose(0);
+      else if(y>=302 && y<344) choose(1);
+      else if(y>=344 && y<386) choose(2);
+      else if(y>=386 && y<428) choose(3);
+      else if(y>=428 && y<470) choose(4);
+      else if(y>=470 && y<512) choose(5);
+      else if(y>=512 && y<554) choose(6);
+      else if(y>=554 && y<596) choose(7);
+      else if(y>=596 && y<638) choose(8);
+      break;
+    case Screen::Result: choose(0); break;
+    case Screen::Log: choose(0); break;
   }
 }
 void NightCityRedActivity::render(RenderLock&&) {
   renderer.clearScreen();
-  const int w = renderer.getScreenWidth();
-  renderer.fillRect(0, 0, w, 62, true);
-  renderer.drawText(toybox::kDisplayFontId, 16, 18, "NIGHT CITY RED", false);
-  renderer.drawText(toybox::kUiFontId, 14, 78, "NIGHT CITY CONTRACT", true);
-  char stats[128];
-  std::snprintf(stats, sizeof(stats), "HP %d  ARMOR %d  AMMO %d", hp_, armor_, ammo_);
-  renderer.drawText(toybox::kUiFontId, 14, 112, stats, true);
-  std::snprintf(stats, sizeof(stats), "EDDIES %d  MEDKITS %d  REP %d", eddies_, medkits_, rep_);
-  renderer.drawText(toybox::kUiFontId, 14, 140, stats, true);
-  const char* lines[4] = {"Continue / select", "Tap the required screen area", "Event log", "Back"};
-  switch (screen_) {
+  const int w=renderer.getScreenWidth();
+  renderer.fillRect(0,0,w,58,true);
+  renderer.drawText(toybox::kDisplayFontId,14,14,"NIGHT CITY RED",false);
+  char line[96];
+  const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
+  switch(screen_) {
+    case Screen::Menu:
+      renderer.drawText(toybox::kUiFontId,14,82,"CAMPAIGN MENU",true);
+      renderer.drawText(toybox::kUiFontId,20,205,"1. NEW GAME",true);
+      renderer.drawText(toybox::kUiFontId,20,275,"2. CONTINUE",true);
+      renderer.drawText(toybox::kUiFontId,20,345,"3. PLAYER CARD",true);
+      renderer.drawText(toybox::kUiFontId,20,415,"4. SAVE GAME",true);
+      renderer.drawText(toybox::kUiFontId,20,485,"5. LOAD GAME",true);
+      renderer.drawText(toybox::kUiFontId,14,590,"Tap an option to begin.",true);
+      renderer.drawText(toybox::kUiFontId,14,625,"BACK: return to shelf",true);
+      break;
+    case Screen::Character:
+      renderer.drawText(toybox::kUiFontId,14,78,"PLAYER CHARACTER",true);
+      std::snprintf(line,sizeof(line),"ROLE: %s",roleNames[role_>=0&&role_<5?role_:0]);
+      renderer.drawText(toybox::kUiFontId,14,112,line,true);
+      std::snprintf(line,sizeof(line),"HP %d/30   SP %d",hp_,armor_);
+      renderer.drawText(toybox::kUiFontId,14,148,line,true);
+      std::snprintf(line,sizeof(line),"AMMO %d   MEDKITS %d",ammo_,medkits_);
+      renderer.drawText(toybox::kUiFontId,14,180,line,true);
+      std::snprintf(line,sizeof(line),"ED %d   REP %d",eddies_,rep_);
+      renderer.drawText(toybox::kUiFontId,14,212,line,true);
+      renderer.drawText(toybox::kUiFontId,14,258,"ATTRIBUTES",true);
+      std::snprintf(line,sizeof(line),"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
+      renderer.drawText(toybox::kUiFontId,14,292,line,true);
+      std::snprintf(line,sizeof(line),"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
+      renderer.drawText(toybox::kUiFontId,14,326,line,true);
+      std::snprintf(line,sizeof(line),"LUCK %d MOVE %d BODY %d",playerStats_.luck,playerStats_.move,playerStats_.body);
+      renderer.drawText(toybox::kUiFontId,14,360,line,true);
+      std::snprintf(line,sizeof(line),"EMP %d  DEATH SAVE %d",playerStats_.emp,playerDeathSavePenalty_);
+      renderer.drawText(toybox::kUiFontId,14,394,line,true);
+      renderer.drawText(toybox::kUiFontId,14,438,"KEY SKILLS",true);
+      std::snprintf(line,sizeof(line),"GUN %d EVADE %d",playerSkills_.shoulderArms,playerSkills_.evasion);
+      renderer.drawText(toybox::kUiFontId,14,472,line,true);
+      std::snprintf(line,sizeof(line),"STEALTH %d ATHLETICS %d",playerSkills_.stealth,playerSkills_.athletics);
+      renderer.drawText(toybox::kUiFontId,14,506,line,true);
+      std::snprintf(line,sizeof(line),"MEDIC %d PARAMEDIC %d",playerSkills_.firstAid,playerSkills_.paramedic);
+      renderer.drawText(toybox::kUiFontId,14,540,line,true);
+      std::snprintf(line,sizeof(line),"INJURIES B:%u H:%u",playerInjuries_.bodyMask,playerInjuries_.headMask);
+      renderer.drawText(toybox::kUiFontId,14,584,line,true);
+      renderer.drawText(toybox::kUiFontId,14,650,"TAP HERE: BACK TO MENU",true);
+      break;
     case Screen::Intro:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "NIGHT CITY, 2077. Rain washes away the evidence.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 245, "You are offered a dangerous contract.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 315, "TAP THE SCREEN TO START", true); break;
+      renderer.drawText(toybox::kUiFontId,14,105,"CAMPAIGN INTRO",true);
+      renderer.drawText(toybox::kUiFontId,14,170,"NIGHT CITY / 2077",true);
+      renderer.drawText(toybox::kUiFontId,14,220,"A stolen chip. A bad deal.",true);
+      renderer.drawText(toybox::kUiFontId,14,270,"One contract. Your choice.",true);
+      renderer.drawText(toybox::kUiFontId,14,360,"TAP TO CREATE CHARACTER",true);
+      break;
     case Screen::Role:
-      renderer.drawText(toybox::kUiFontId, 14, 195, "CHOOSE YOUR ROLE (TAP A LINE)", true);
-      renderer.drawText(toybox::kUiFontId, 24, 245, "SOLO - combat specialist", true);
-      renderer.drawText(toybox::kUiFontId, 24, 300, "NETRUNNER - hacker", true);
-      renderer.drawText(toybox::kUiFontId, 24, 355, "TECH - engineer", true);
-      renderer.drawText(toybox::kUiFontId, 24, 410, "MEDTECH - medic", true);
-      renderer.drawText(toybox::kUiFontId, 24, 465, "FIXER - connections", true); break;
+      renderer.drawText(toybox::kUiFontId,14,88,"CHOOSE YOUR ROLE",true);
+      renderer.drawText(toybox::kUiFontId,20,190,"SOLO - COMBAT",true);
+      renderer.drawText(toybox::kUiFontId,20,250,"NETRUNNER - HACKER",true);
+      renderer.drawText(toybox::kUiFontId,20,310,"TECH - ENGINEER",true);
+      renderer.drawText(toybox::kUiFontId,20,370,"MEDTECH - MEDIC",true);
+      renderer.drawText(toybox::kUiFontId,20,430,"FIXER - CONTACTS",true);
+      break;
     case Screen::Briefing:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "OBJECTIVE: recover the stolen chip.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 250, "The warehouse is guarded by the Tiger Claws.", true);
-      renderer.drawText(toybox::kUiFontId, 14, 310, "TAP TO CHOOSE YOUR APPROACH", true); break;
+      renderer.drawText(toybox::kUiFontId,14,110,"MISSION BRIEFING",true);
+      renderer.drawText(toybox::kUiFontId,14,190,"Recover the stolen chip.",true);
+      renderer.drawText(toybox::kUiFontId,14,240,"Warehouse: Tiger Claws.",true);
+      renderer.drawText(toybox::kUiFontId,14,350,"TAP TO PICK AN APPROACH",true);
+      break;
     case Screen::Choice:
-      renderer.drawText(toybox::kUiFontId, 14, 205, "1. Sneak in (D10)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "2. Bribe the guards (30 eddies)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 345, "3. Hack the terminal", true); break;
+      renderer.drawText(toybox::kUiFontId,14,100,"CHOOSE APPROACH",true);
+      renderer.drawText(toybox::kUiFontId,14,210,"1. SNEAK IN",true);
+      renderer.drawText(toybox::kUiFontId,14,280,"2. BRIBE GUARDS",true);
+      renderer.drawText(toybox::kUiFontId,14,350,"3. HACK TERMINAL",true);
+      break;
     case Screen::Combat:
-      std::snprintf(stats, sizeof(stats), "ENEMY: %d HP  ALARM: %s", enemyHp_, alarm_ ? "YES" : "NO");
-      renderer.drawText(toybox::kUiFontId, 14, 190, stats, true);
-      std::snprintf(stats, sizeof(stats), "ROUND %d | INIT %d/%d", combatRound_.round, playerInitiative_, enemyInitiative_);
-      renderer.drawText(toybox::kUiFontId, 14, 215, stats, true);
-      std::snprintf(stats, sizeof(stats), "MOVE %d m | ACTION %s",
-                    combatRound_.player.movementRemaining,
-                    combatRound_.player.standardAvailable ? "READY" : "USED");
-      renderer.drawText(toybox::kUiFontId, 14, 240, stats, true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "1. Move (MOVE x 2)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 320, "2. Run (MOVE x 2)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 365, "3. Fire assault rifle", true);
-      renderer.drawText(toybox::kUiFontId, 14, 410, "4. Tactics / use clue", true);
-      renderer.drawText(toybox::kUiFontId, 14, 455, "5. Use medkit", true);
-      renderer.drawText(toybox::kUiFontId, 14, 500, "6. Reload weapon", true);
-      renderer.drawText(toybox::kUiFontId, 14, 545, "7. End turn", true);
-      renderer.drawText(toybox::kUiFontId, 14, 590, "8. First aid (treat injury)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 635, "9. Event log", true); break;
+      renderer.drawText(toybox::kUiFontId,14,76,"COMBAT / YOUR TURN",true);
+      std::snprintf(line,sizeof(line),"YOU HP %d  ENEMY %d",hp_,enemyHp_);
+      renderer.drawText(toybox::kUiFontId,14,112,line,true);
+      std::snprintf(line,sizeof(line),"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
+      renderer.drawText(toybox::kUiFontId,14,146,line,true);
+      std::snprintf(line,sizeof(line),"MOVE %dm  ACTION %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?"READY":"USED");
+      renderer.drawText(toybox::kUiFontId,14,180,line,true);
+      renderer.drawText(toybox::kUiFontId,14,260,"1. MOVE",true);
+      renderer.drawText(toybox::kUiFontId,14,302,"2. RUN",true);
+      renderer.drawText(toybox::kUiFontId,14,344,"3. FIRE RIFLE",true);
+      renderer.drawText(toybox::kUiFontId,14,386,"4. TACTICS",true);
+      renderer.drawText(toybox::kUiFontId,14,428,"5. USE MEDKIT",true);
+      renderer.drawText(toybox::kUiFontId,14,470,"6. RELOAD",true);
+      renderer.drawText(toybox::kUiFontId,14,512,"7. END TURN",true);
+      renderer.drawText(toybox::kUiFontId,14,554,"8. FIRST AID",true);
+      renderer.drawText(toybox::kUiFontId,14,596,"9. EVENT LOG",true);
+      break;
     case Screen::Result:
-      renderer.drawText(toybox::kUiFontId, 14, 220, finished_ ? "CONTRACT COMPLETE" : "CONTRACT FAILED", true);
-      renderer.drawText(toybox::kUiFontId, 14, 275, "Tap the screen to try again.", true); break;
+      renderer.drawText(toybox::kUiFontId,14,150,finished_?"CONTRACT COMPLETE":"CONTRACT FAILED",true);
+      renderer.drawText(toybox::kUiFontId,14,230,"TAP TO RETURN TO MENU",true);
+      break;
     case Screen::Log:
-      renderer.drawText(toybox::kUiFontId, 14, 195, "LOG (TAP TO RETURN TO COMBAT)", true);
-      renderer.drawText(toybox::kUiFontId, 14, 245, log_.c_str(), true); break;
+      renderer.drawText(toybox::kUiFontId,14,82,"EVENT LOG",true);
+      // Show only the newest short entries; the full log remains in the save.
+      renderer.drawText(toybox::kUiFontId,14,140,log_.c_str(),true);
+      renderer.drawText(toybox::kUiFontId,14,650,"TAP TO RETURN",true);
+      break;
   }
-  renderer.drawRect(8, 670, w - 16, 100, true);
-  renderer.drawText(toybox::kUiFontId, 18, 690, lines[0], true);
-  renderer.drawText(toybox::kUiFontId, 18, 730, lines[1], true);
   renderer.displayBuffer();
 }
