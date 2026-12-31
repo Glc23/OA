@@ -23,7 +23,7 @@ static std::string makeLegacy(const nightcity::CampaignSave& source,int version)
   for(int i=1;i<=53;++i) payload+="|"+fields[i];
   if(version==4) {
     for(int i : {0,1,3,4,5,6,7,8,9,10}) payload+="|"+fields[54+i];
-    for(int i : {0,1,3,4,5,6,7,8,9,10}) payload+="|"+fields[65+i];
+    for(int i : {0,1,3,4,5,6,7,8,9,10}) payload+="|"+fields[67+i];
   }
   payload+="|";
   char sum[16]; std::snprintf(sum,sizeof(sum),"|%08x",legacyChecksum(payload.c_str()));
@@ -85,7 +85,7 @@ int main() {
   assert(nightcity::decodeCampaignSave(emptyEncoded,emptyLoaded));
   assert(emptyLoaded.log.empty() && emptyLoaded.hp==30);
 
-  // Older saves migrate in-memory to the current NCR5 representation.
+  // Older NCR3/NCR4 saves migrate in-memory to NCR7; NCR5/NCR6 retain their legacy layouts.
   for(int version : {3,4}) {
     const std::string legacy=makeLegacy(source,version);
     nightcity::CampaignSave migrated;
