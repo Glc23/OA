@@ -525,7 +525,7 @@ void NightCityRedActivity::render(RenderLock&&) {
         size_t end=log_.size();
         int y=140;
         for(int row=0;row<10 && end>0 && y<610;++row) {
-          size_t start=log_.rfind('\\n',end==0?0:end-1);
+          size_t start=log_.rfind('\n',end==0?0:end-1);
           start=(start==std::string::npos)?0:start+1;
           std::string entry=log_.substr(start,end-start);
           if(entry.size()>23) entry=entry.substr(0,22)+"~";
