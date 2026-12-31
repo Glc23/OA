@@ -85,6 +85,27 @@ int main() {
   for(int i=0;i<100 && !dying2.dead;i++) passed=nightcity::deathSave(dice,8,dying2);
   assert(dying2.dead || passed);
 
+  nightcity::CharacterStats stats;
+  assert(stats.valid());
+  stats.body=0; assert(!stats.valid());
+  nightcity::InjuryState injuries;
+  nightcity::Combatant wounded; wounded.hp=0;
+  assert(nightcity::recordCriticalInjury(wounded,injuries,true,9));
+  assert(wounded.baseDeathSavePenalty==1 && injuries.headMask!=0);
+  assert(!nightcity::recordCriticalInjury(wounded,injuries,true,9));
+  assert(wounded.baseDeathSavePenalty==1);
+  nightcity::Dice attackDice{54321};
+  nightcity::Combatant meleeTarget;
+  const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,5,2,meleeTarget,2);
+  assert(melee.attackTotal>=13 && melee.hits<=1);
+  nightcity::Combatant blastTarget;
+  const auto blast=nightcity::resolveExplosiveAttack(attackDice,6,true,blastTarget);
+  assert(blast.hit && blast.hits==1 && blast.damage>=6 && blast.damage<=36);
+  const bool suppress=nightcity::resolveSuppressiveFire(attackDice,6,6,5);
+  (void)suppress;
+  const auto autoFire=nightcity::resolveAutofire(attackDice,6,6,17,4,blastTarget);
+  assert(autoFire.hits==0 || (autoFire.hits==4 && autoFire.damage>=8 && autoFire.damage<=48));
+
   // Full alternating round: movement and one standard action per combatant.
   nightcity::CombatRound round(5,true);
   assert(round.phase==nightcity::CombatPhase::PlayerTurn);
