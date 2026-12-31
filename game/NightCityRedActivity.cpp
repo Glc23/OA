@@ -13,9 +13,18 @@ std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInp
 void NightCityRedActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
+  loadSettings();
   if (loadCampaign()) screen_ = Screen::Menu;
   else { screen_ = Screen::Menu; resumeScreen_ = Screen::Intro; }
   requestUpdate();
+}
+void NightCityRedActivity::loadSettings() {
+  const String raw=Storage.readFile("/.crosspoint/nightcityred.lang");
+  language_ = raw.length()>0 && raw[0]=='0' ? 0 : 1;
+}
+void NightCityRedActivity::saveSettings() {
+  Storage.ensureDirectoryExists("/.crosspoint");
+  Storage.writeFile("/.crosspoint/nightcityred.lang",String(language_==1?"1":"0"));
 }
 void NightCityRedActivity::append(const char* s) {
   if (!log_.empty()) log_ += "\n";
@@ -62,12 +71,25 @@ void NightCityRedActivity::choose(int row) {
         screen_=Screen::Menu;
       } else if (row == 4) {
         if (loadCampaign()) screen_=resumeScreen_;
-        else append("No valid save found.");
-      }
+        else append(language_?"Нет сохранения.":"No valid save found.");
+      } else if (row == 5) screen_=Screen::Settings;
+      else if (row == 6) { rulesPage_=0; screen_=Screen::Rules; }
       break;
     case Screen::Character:
       if (row == 0) screen_ = Screen::Menu;
       else characterPage_ = 1 - characterPage_;
+      break;
+    case Screen::Settings:
+      if(row==0) { language_=1-language_; saveSettings(); }
+      else screen_=Screen::Menu;
+      break;
+    case Screen::Rules:
+      if(row==0) rulesPage_=(rulesPage_+1)%4;
+      else if(row==1) rulesPage_=(rulesPage_+3)%4;
+      else screen_=Screen::Menu;
+      break;
+    case Screen::Info:
+      screen_=infoReturnScreen_;
       break;
     case Screen::Intro:
       screen_ = Screen::Role; break;
@@ -214,7 +236,7 @@ void NightCityRedActivity::choose(int row) {
     case Screen::Log:
       screen_ = Screen::Combat; break;
   }
-  if (screen_ != Screen::Menu && screen_ != Screen::Character) resumeScreen_=screen_;
+  if (screen_ != Screen::Menu && screen_ != Screen::Character && screen_ != Screen::Settings && screen_ != Screen::Rules && screen_ != Screen::Info) resumeScreen_=screen_;
   saveCampaign();
   requestUpdate();
 }
