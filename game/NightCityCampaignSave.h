@@ -8,7 +8,7 @@
 
 namespace nightcity {
 struct CampaignSave {
-  int version=2;
+  int version=3;
   int screen=0, role=0, hp=30, armor=7, ammo=8, eddies=120, rep=0;
   int clue=0, turn=0, enemyHp=18, enemyArmor=7, medkits=1;
   bool alarm=false, finished=false;
@@ -17,91 +17,101 @@ struct CampaignSave {
   int playerInitiative=0, enemyInitiative=0;
   bool playerActsFirst=true, playerStandardAvailable=true, enemyStandardAvailable=true;
   uint32_t diceState=0xC0FFEEu;
+  int playerDeathSavePenalty=0, playerBaseDeathSavePenalty=0, enemyDeathSavePenalty=0;
+  bool playerDead=false, enemyDead=false;
+  int playerStats[10]={5,5,5,5,5,5,5,5,5,5};
+  int enemyStats[10]={5,5,5,5,5,5,5,5,5,5};
+  uint16_t playerBodyInjuries=0, playerHeadInjuries=0, enemyBodyInjuries=0, enemyHeadInjuries=0;
   std::string log;
 };
-
 inline uint32_t saveChecksum(const std::string& value) {
   uint32_t hash=2166136261u;
-  for (unsigned char c : value) { hash ^= c; hash *= 16777619u; }
+  for(unsigned char c:value) { hash^=c; hash*=16777619u; }
   return hash;
 }
 inline std::string encodeCampaignSave(const CampaignSave& s) {
-  char fields[512];
-  std::snprintf(fields,sizeof(fields),
-    "NCR2|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%u|",
-    s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
-    s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0,
-    s.combatRound,s.combatPhase,s.playerMoveRemaining,s.enemyMoveRemaining,
-    s.playerInitiative,s.enemyInitiative,s.playerActsFirst?1:0,
-    s.playerStandardAvailable?1:0,s.enemyStandardAvailable?1:0,
-    static_cast<unsigned>(s.diceState));
-  std::string payload(fields);
-  for (unsigned char ch : s.log) {
-    if (ch=='%') payload += "%25";
-    else if (ch=='\n') payload += "%0A";
-    else if (ch=='\r') payload += "%0D";
-    else if (ch=='|') payload += "%7C";
-    else payload.push_back(static_cast<char>(ch));
+  std::string p="NCR3";
+  const int base[]={s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
+    s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0,s.combatRound,s.combatPhase,
+    s.playerMoveRemaining,s.enemyMoveRemaining,s.playerInitiative,s.enemyInitiative,
+    s.playerActsFirst?1:0,s.playerStandardAvailable?1:0,s.enemyStandardAvailable?1:0};
+  for(int v:base) { p+="|"; p+=std::to_string(v); }
+  p+="|"+std::to_string(static_cast<unsigned long>(s.diceState));
+  p+="|"+std::to_string(s.playerDeathSavePenalty)+"|"+std::to_string(s.playerBaseDeathSavePenalty);
+  p+="|"+std::to_string(s.enemyDeathSavePenalty)+"|"+std::to_string(s.playerDead?1:0);
+  p+="|"+std::to_string(s.enemyDead?1:0);
+  p+="|"+std::to_string(s.playerBodyInjuries)+"|"+std::to_string(s.playerHeadInjuries);
+  p+="|"+std::to_string(s.enemyBodyInjuries)+"|"+std::to_string(s.enemyHeadInjuries);
+  for(int v:s.playerStats) p+="|"+std::to_string(v);
+  for(int v:s.enemyStats) p+="|"+std::to_string(v);
+  p+="|";
+  for(unsigned char ch:s.log) {
+    if(ch=='%') p+="%25"; else if(ch=='\\n') p+="%0A"; else if(ch=='\\r') p+="%0D";
+    else if(ch=='|') p+="%7C"; else p.push_back(static_cast<char>(ch));
   }
-  char suffix[24];
-  std::snprintf(suffix,sizeof(suffix),"|%08x",saveChecksum(payload));
-  payload += suffix;
-  return payload;
+  char sum[16]; std::snprintf(sum,sizeof(sum),"|%08x",saveChecksum(p)); p+=sum;
+  return p;
 }
 inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
-  const size_t marker=data.rfind('|');
-  if (marker==std::string::npos || data.size()-marker!=9) return false;
+  const size_t checksumAt=data.rfind('|');
+  if(checksumAt==std::string::npos || data.size()-checksumAt!=9) return false;
   char* end=nullptr;
-  const unsigned long stored=std::strtoul(data.c_str()+marker+1,&end,16);
-  if (!end || *end!='\0' || stored!=saveChecksum(data.substr(0,marker))) return false;
-  std::vector<std::string> fields;
-  size_t start=0;
-  while (start<=marker && fields.size()<25) {
-    const size_t next=data.find('|',start);
-    if (next==std::string::npos || next>marker) { fields.push_back(data.substr(start,marker-start)); break; }
-    fields.push_back(data.substr(start,next-start));
-    start=next+1;
+  const unsigned long checksum=std::strtoul(data.c_str()+checksumAt+1,&end,16);
+  if(!end||*end!='\\0'||checksum!=saveChecksum(data.substr(0,checksumAt))) return false;
+  std::vector<std::string> f;
+  size_t pos=0;
+  while(pos<checksumAt) {
+    size_t next=data.find('|',pos);
+    if(next==std::string::npos||next>checksumAt) next=checksumAt;
+    f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
-  if (fields.size()!=25 || fields[0]!="NCR2") return false;
-  int v[23]={};
-  for (size_t i=0;i<23;++i) {
-    char* p=nullptr; const long n=std::strtol(fields[i+1].c_str(),&p,10);
-    if (!p || *p!='\0' || n < -1000000 || n > 1000000) return false;
-    v[i]=static_cast<int>(n);
+  // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
+  if(f.size()!=55 || f[0]!="NCR3") return false;
+  long v[53]={};
+  for(size_t i=1;i<54;++i) {
+    char* e=nullptr; v[i-1]=std::strtol(f[i].c_str(),&e,10);
+    if(!e||*e!='\\0'||v[i-1]<-1000000||v[i-1]>1000000) return false;
   }
-  char* diceEnd=nullptr;
-  const unsigned long dice=std::strtoul(fields[24].c_str(),&diceEnd,10);
-  if (!diceEnd || *diceEnd!='\0' || dice>0xFFFFFFFFul) return false;
-  if (v[0]<0 || v[0]>6 || v[2]<-1000 || v[2]>1000 ||
-      v[12]<0 || v[12]>1 || v[13]<0 || v[13]>1 ||
-      v[14]<1 || v[14]>1000000 || v[15]<0 || v[15]>3 ||
-      v[16]<0 || v[16]>1000 || v[17]<0 || v[17]>1000 ||
-      v[20]<0 || v[20]>1 || v[21]<0 || v[21]>1 || v[22]<0 || v[22]>1) return false;
+  if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
+     v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
+     v[20]<0||v[20]>1||v[21]<0||v[21]>1||v[22]<0||v[22]>1||
+     v[24]<0||v[24]>100||v[25]<0||v[25]>100||v[26]<0||v[26]>100||
+     v[27]<0||v[27]>1||v[28]<0||v[28]>1) return false;
+  CampaignSave s;
+  s.screen=v[0]; s.role=v[1]; s.hp=v[2]; s.armor=v[3]; s.ammo=v[4]; s.eddies=v[5];
+  s.rep=v[6]; s.clue=v[7]; s.turn=v[8]; s.enemyHp=v[9]; s.enemyArmor=v[10]; s.medkits=v[11];
+  s.alarm=v[12]!=0; s.finished=v[13]!=0; s.combatRound=v[14]; s.combatPhase=v[15];
+  s.playerMoveRemaining=v[16]; s.enemyMoveRemaining=v[17]; s.playerInitiative=v[18]; s.enemyInitiative=v[19];
+  s.playerActsFirst=v[20]!=0; s.playerStandardAvailable=v[21]!=0; s.enemyStandardAvailable=v[22]!=0;
+  if(v[23]<0||static_cast<unsigned long>(v[23])>0xFFFFFFFFul) return false;
+  s.diceState=static_cast<uint32_t>(v[23]);
+  s.playerDeathSavePenalty=v[24]; s.playerBaseDeathSavePenalty=v[25]; s.enemyDeathSavePenalty=v[26];
+  s.playerDead=v[27]!=0; s.enemyDead=v[28]!=0;
+  s.playerBodyInjuries=static_cast<uint16_t>(v[29]); s.playerHeadInjuries=static_cast<uint16_t>(v[30]);
+  s.enemyBodyInjuries=static_cast<uint16_t>(v[31]); s.enemyHeadInjuries=static_cast<uint16_t>(v[32]);
+  for(int i=0;i<10;++i) {
+    if(v[33+i]<0||v[33+i]>10||v[43+i]<0||v[43+i]>10) return false;
+    s.playerStats[i]=static_cast<int>(v[33+i]); s.enemyStats[i]=static_cast<int>(v[43+i]);
+  }
+  const std::string& encoded=f[54];
+  for(size_t i=0;i<encoded.size();++i) {
+    if(encoded[i]=='%'&&i+2<encoded.size()) {
+      const std::string code=encoded.substr(i,3);
+      if(code=="%0A") s.log.push_back('\\n');
+      else if(code=="%0D") s.log.push_back('\\r');
+      else if(code=="%7C") s.log.push_back('|');
+      else if(code=="%25") s.log.push_back('%');
+      else s.log.push_back(encoded[i]);
+      if(code=="%0A"||code=="%0D"||code=="%7C"||code=="%25") { i+=2; continue; }
+    } else s.log.push_back(encoded[i]);
+  }
+  out=std::move(s); return true;
+}
+inline bool recoverCampaignSave(const std::string& primary,const std::string& backup,
+                                CampaignSave& out,bool* usedBackup=nullptr) {
   CampaignSave candidate;
-  candidate.screen=v[0]; candidate.role=v[1]; candidate.hp=v[2]; candidate.armor=v[3];
-  candidate.ammo=v[4]; candidate.eddies=v[5]; candidate.rep=v[6]; candidate.clue=v[7];
-  candidate.turn=v[8]; candidate.enemyHp=v[9]; candidate.enemyArmor=v[10]; candidate.medkits=v[11];
-  candidate.alarm=v[12]!=0; candidate.finished=v[13]!=0;
-  candidate.combatRound=v[14]; candidate.combatPhase=v[15];
-  candidate.playerMoveRemaining=v[16]; candidate.enemyMoveRemaining=v[17];
-  candidate.playerInitiative=v[18]; candidate.enemyInitiative=v[19];
-  candidate.playerActsFirst=v[20]!=0; candidate.playerStandardAvailable=v[21]!=0;
-  candidate.enemyStandardAvailable=v[22]!=0; candidate.diceState=static_cast<uint32_t>(dice);
-  size_t logStart=0;
-  for(int i=0;i<25;++i) { logStart=data.find('|',logStart)+1; if(logStart==0) return false; }
-  const std::string encodedLog=data.substr(logStart,marker-logStart);
-  for (size_t i=0;i<encodedLog.size();++i) {
-    if (encodedLog[i]=='%' && i+2<encodedLog.size()) {
-      const std::string code=encodedLog.substr(i,3);
-      if (code=="%0A") candidate.log.push_back('\n');
-      else if (code=="%0D") candidate.log.push_back('\r');
-      else if (code=="%7C") candidate.log.push_back('|');
-      else if (code=="%25") candidate.log.push_back('%');
-      else candidate.log.push_back(logPart[i]);
-      if (code=="%0A" || code=="%0D" || code=="%7C" || code=="%25") { i+=2; continue; }
-    } else candidate.log.push_back(encodedLog[i]);
-  }
-  out=std::move(candidate);
-  return true;
+  if(decodeCampaignSave(primary,candidate)) { out=std::move(candidate); if(usedBackup)*usedBackup=false; return true; }
+  if(decodeCampaignSave(backup,candidate)) { out=std::move(candidate); if(usedBackup)*usedBackup=true; return true; }
+  return false;
 }
 } // namespace nightcity
