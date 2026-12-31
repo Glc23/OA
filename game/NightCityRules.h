@@ -444,7 +444,7 @@ inline int injuryQuickFixDv(bool head,int roll,MedicalSkill skill) {
   } else {
     if((roll==7||roll==9) && (skill==MedicalSkill::FirstAid||skill==MedicalSkill::Paramedic)) return 13;
     if(roll==4 && skill==MedicalSkill::Paramedic) return 15;
-    if((roll==5||roll==6||roll==8||roll==11) && skill==MedicalSkill::Paramedic) return (roll==5||roll==6||roll==8)?13:13;
+    if((roll==5||roll==6||roll==8||roll==11) && skill==MedicalSkill::Paramedic) return 13;
     if(roll==10 && skill==MedicalSkill::Paramedic) return 15;
   }
   return -1;
@@ -481,6 +481,8 @@ inline bool treatCriticalInjury(InjuryState& state,bool head,int roll,
   const uint16_t bit=static_cast<uint16_t>(1u<<(roll-2));
   if((mask&bit)==0) return false;
   mask=static_cast<uint16_t>(mask&~bit);
+  if(criticalInjuryRaisesDeathSavePenalty(head,roll) && state.deathSavePenalty>0)
+    --state.deathSavePenalty;
   return true;
 }
 
