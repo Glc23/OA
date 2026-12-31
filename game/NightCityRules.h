@@ -6,7 +6,7 @@
 namespace nightcity {
 struct Dice {
   uint32_t state = 0xC0FFEEu;
-  uint32_t next() { state ^= state << 13; state ^= state >> 17; state ^= state << 5; return state; }
+  uint32_t next() { if(state==0) state=0xC0FFEEu; state ^= state << 13; state ^= state >> 17; state ^= state << 5; return state; }
   int d10() { return static_cast<int>(next() % 10u) + 1; }
   int d6() { return static_cast<int>(next() % 6u) + 1; }
 };
@@ -29,7 +29,9 @@ inline int rangedDv(Weapon weapon, Range range) {
     {30,25,25,20,15,16,17,20}, {15,13,15,17,20,22,-1,-1},
     {16,15,15,17,20,22,25,-1}, {17,16,15,15,20,20,25,30}
   };
-  return dv[static_cast<unsigned>(weapon)][static_cast<unsigned>(range)];
+  const unsigned w=static_cast<unsigned>(weapon), r=static_cast<unsigned>(range);
+  if(w>=8||r>=8) return -1;
+  return dv[w][r];
 }
 
 
@@ -135,7 +137,9 @@ inline DamageResult applyAttackDamage(Combatant& target, int rolledDamage,
 struct WeaponDamageRoll { int diceCount; int total; bool critical; };
 inline WeaponDamageRoll rollWeaponDamage(Dice& dice, Weapon weapon) {
   static constexpr int count[8]={2,2,5,5,5,4,6,8};
-  const int n=count[static_cast<unsigned>(weapon)];
+  const unsigned index=static_cast<unsigned>(weapon);
+  if(index>=8) return {0,0,false};
+  const int n=count[index];
   int total=0, sixes=0;
   for(int i=0;i<n;++i) { const int face=dice.d6(); total+=face; if(face==6) ++sixes; }
   return {n,total,sixes>=2};
@@ -327,7 +331,7 @@ inline AttackResolution resolveMeleeAttack(Dice& dice, int attackerStat, int ski
   r.hit=defenderRef>=8 ? r.attackTotal>r.targetNumber : r.attackTotal>=defenderRef+10;
   if(!r.hit) return r;
   int sixes=0;
-  for(int i=0;i<damageDice;++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
+  for(int i=0;i<std::max(0,std::min(20,damageDice));++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
   r.applied=applyAttackDamage(target,r.damage,true,sixes>=2?5:0);
   r.hits=1;
   return r;
@@ -355,7 +359,7 @@ inline AttackResolution resolveExplosiveAttack(Dice& dice, int damageDice,
   AttackResolution r;
   r.hit=true; r.hits=1;
   int sixes=0;
-  for(int i=0;i<damageDice;++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
+  for(int i=0;i<std::max(0,std::min(20,damageDice));++i) { const int d=dice.d6(); r.damage+=d; if(d==6) ++sixes; }
   r.applied=applyAttackDamage(target,r.damage,ignoresArmor,sixes>=2?5:0);
   return r;
 }
