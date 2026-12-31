@@ -54,6 +54,7 @@ jobs:
           test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.cpp
           test -s crossplay/src/apps_local/nightcity/NightCityRedActivity.h
           test -s crossplay/src/apps_local/nightcity/NightCityRules.h
+          test -s crossplay/src/apps_local/nightcity/NightCityCampaignSave.h
       - name: Build X4 Pro firmware
         working-directory: crossplay
         run: pio run -e x4pro
