@@ -475,7 +475,7 @@ void NightCityRedActivity::render(RenderLock&&) {
         const int ranks[]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
         for (int i=0;i<13;++i) {
           std::snprintf(line,sizeof(line),"%s  %d",names[i],ranks[i]);
-          renderer.drawText(toybox::kUiFontId,14,158+i*34,line,true);
+          renderer.drawText(toybox::kUiFontId,14,158+i*38,line,true);
         }
       }
       renderer.drawText(toybox::kUiFontId,14,660,characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE",true);
@@ -509,13 +509,13 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,350,"3. HACK TERMINAL",true);
       break;
     case Screen::Combat:
-      renderer.drawText(toybox::kUiFontId,14,76,"COMBAT / YOUR TURN",true);
-      std::snprintf(line,sizeof(line),"YOU HP %d  ENEMY %d",hp_,enemyHp_);
-      renderer.drawText(toybox::kUiFontId,14,112,line,true);
+      renderer.drawText(toybox::kUiFontId,14,76,"COMBAT - YOUR TURN",true);
+      std::snprintf(line,sizeof(line),"YOU %dHP  FOE %dHP",hp_,enemyHp_);
+      renderer.drawText(toybox::kUiFontId,14,120,line,true);
       std::snprintf(line,sizeof(line),"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
-      renderer.drawText(toybox::kUiFontId,14,146,line,true);
-      std::snprintf(line,sizeof(line),"MOVE %dm  ACTION %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?"READY":"USED");
-      renderer.drawText(toybox::kUiFontId,14,180,line,true);
+      renderer.drawText(toybox::kUiFontId,14,162,line,true);
+      std::snprintf(line,sizeof(line),"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?"READY":"USED");
+      renderer.drawText(toybox::kUiFontId,14,204,line,true);
       renderer.drawText(toybox::kUiFontId,14,260,"1. MOVE",true);
       renderer.drawText(toybox::kUiFontId,14,302,"2. RUN",true);
       renderer.drawText(toybox::kUiFontId,14,344,"3. FIRE RIFLE",true);
