@@ -121,9 +121,10 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
       s.enemySkills[dst]=static_cast<int>(v[63+i]);
     }
   }
-  if(numericCount==77) {
-    if(v[75]<0||v[75]>1||v[76]<0||v[76]>1) return false;
-    s.pendingNoActionNextTurn=v[75]!=0; s.pendingNoMoveNextTurn=v[76]!=0;
+  if(numericCount==77 || numericCount==81) {
+    const int flags=numericCount==81?79:75;
+    if(v[flags]<0||v[flags]>1||v[flags+1]<0||v[flags+1]>1) return false;
+    s.pendingNoActionNextTurn=v[flags]!=0; s.pendingNoMoveNextTurn=v[flags+1]!=0;
   }
   const std::string& encoded=f[numericCount+1];
   for(size_t i=0;i<encoded.size();++i) {
