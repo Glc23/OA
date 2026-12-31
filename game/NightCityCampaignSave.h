@@ -33,7 +33,7 @@ inline uint32_t saveChecksum(const std::string& value) {
   return hash;
 }
 inline std::string encodeCampaignSave(const CampaignSave& s) {
-  std::string p="NCR6";
+  std::string p="NCR7";
   const int base[]={s.screen,s.role,s.hp,s.armor,s.ammo,s.eddies,s.rep,s.clue,s.turn,
     s.enemyHp,s.enemyArmor,s.medkits,s.alarm?1:0,s.finished?1:0,s.combatRound,s.combatPhase,
     s.playerMoveRemaining,s.enemyMoveRemaining,s.playerInitiative,s.enemyInitiative,
@@ -73,11 +73,11 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
   // NCR3 has no skills; NCR4 has ten ranks, NCR5 eleven; NCR6 adds pending injury restrictions.
-  const int numericCount=f[0]=="NCR3"?53:(f[0]=="NCR4"?73:(f[0]=="NCR5"?75:(f[0]=="NCR6"?77:0)));
+  const int numericCount=f[0]=="NCR3"?53:(f[0]=="NCR4"?73:(f[0]=="NCR5"?75:(f[0]=="NCR6"?77:(f[0]=="NCR7"?81:0))));
   if(numericCount==0) return false;
   if(f.size()==static_cast<size_t>(numericCount+1)) f.push_back("");
   if(f.size()!=static_cast<size_t>(numericCount+2)) return false;
-  long long v[77]={};
+  long long v[81]={};
   for(int i=1;i<=numericCount;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
@@ -106,11 +106,12 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     if(v[33+i]<0||v[33+i]>10||v[43+i]<0||v[43+i]>10) return false;
     s.playerStats[i]=static_cast<int>(v[33+i]); s.enemyStats[i]=static_cast<int>(v[43+i]);
   }
-  if(numericCount==75 || numericCount==77) {
-    for(int i=0;i<11;++i) {
-      if(v[53+i]<0||v[53+i]>10||v[64+i]<0||v[64+i]>10) return false;
+  if(numericCount==75 || numericCount==77 || numericCount==81) {
+    const int skillCount=numericCount==81?13:11;
+    for(int i=0;i<skillCount;++i) {
+      if(v[53+i]<0||v[53+i]>10||v[53+skillCount+i]<0||v[53+skillCount+i]>10) return false;
       s.playerSkills[i]=static_cast<int>(v[53+i]);
-      s.enemySkills[i]=static_cast<int>(v[64+i]);
+      s.enemySkills[i]=static_cast<int>(v[53+skillCount+i]);
     }
   } else if(numericCount==73) {
     for(int i=0;i<10;++i) {
