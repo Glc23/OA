@@ -128,7 +128,7 @@ int main() {
   assert(effects.actionPenalty==2);
   assert(effects.noMoveNextTurn && effects.cannotDodge);
   assert(nightcity::effectiveMove(6,30,30,effects)==1);
-  assert(nightcity::effectiveActionPenalty(20,40,effects)==4); // serious wound + brain injury
+  assert(nightcity::effectiveActionPenalty(19,40,effects)==4); // serious wound + brain injury
   assert(nightcity::effectiveActionPenalty(0,40,effects)==6); // mortal wound + brain injury
   assert(nightcity::woundState(40,40)==nightcity::WoundState::Healthy);
   assert(nightcity::woundState(39,40)==nightcity::WoundState::LightlyWounded);
@@ -138,6 +138,20 @@ int main() {
   assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,4)==0);
   assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,5)==5);
   assert(movingWounded.hp==15);
+
+  // Treatment DVs follow the critical injury table; successful permanent quick
+  // fixes remove only injuries explicitly eligible for that treatment.
+  nightcity::InjuryState medical;
+  medical.bodyMask=static_cast<uint16_t>((1u<<(7-2))|(1u<<(8-2)));
+  assert(nightcity::injuryQuickFixDv(false,7,nightcity::MedicalSkill::FirstAid)==13);
+  assert(nightcity::injuryTreatmentDv(false,8,nightcity::MedicalSkill::Surgery)==13);
+  assert(nightcity::injuryTreatmentDv(false,2,nightcity::MedicalSkill::Surgery)==17);
+  assert(nightcity::injuryTreatmentDv(true,9,nightcity::MedicalSkill::Paramedic)==15);
+  assert(nightcity::injuryQuickFixDv(true,5,nightcity::MedicalSkill::FirstAid)==13);
+  assert(nightcity::treatCriticalInjury(medical,false,7,nightcity::MedicalSkill::FirstAid,13,true));
+  assert((medical.bodyMask&(1u<<(7-2)))==0);
+  assert((medical.bodyMask&(1u<<(8-2)))!=0);
+  assert(!nightcity::treatCriticalInjury(medical,false,8,nightcity::MedicalSkill::FirstAid,20,false));
   nightcity::Dice attackDice{54321};
   nightcity::Combatant meleeTarget;
   const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,2,meleeTarget,2);
