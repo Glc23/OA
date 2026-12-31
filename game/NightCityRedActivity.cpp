@@ -183,17 +183,27 @@ void NightCityRedActivity::enemyTurn() {
     player.hp=hp_; player.maxHp=30; player.armorSp=armor_;
     player.baseDeathSavePenalty=playerInjuries_.deathSavePenalty;
     player.deathSavePenalty=playerDeathSavePenalty_; player.dead=playerDead_;
-    const auto incoming=nightcity::rollWeaponDamage(dice_,nightcity::Weapon::Pistol);
-    const auto applied=nightcity::applyAttackDamage(
-        player,incoming.total,false,incoming.critical?5:0);
+    const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
+    const bool mayDodge=playerStats_.ref>=8 && nightcity::canDodgeWithInjuries(injuryEffects);
+    const auto incoming=nightcity::resolveRangedAttack(
+        dice_,nightcity::Weapon::Pistol,nightcity::Range::R13_25,
+        enemyStats_.ref,nightcity::skillRank(enemySkills_,nightcity::SkillId::Handgun),
+        player,playerStats_.ref,playerStats_.dex,
+        nightcity::skillRank(playerSkills_,nightcity::SkillId::Evasion),mayDodge);
     hp_=player.hp; armor_=player.armorSp;
     playerDeathSavePenalty_=player.deathSavePenalty; playerDead_=player.dead;
     char line[128];
-    std::snprintf(line,sizeof(line),
-      "Противник атакует: %d урона до брони, %d HP потеряно, ОС %d.",
-      incoming.total,applied.hpDamage,armor_);
-    append(line);
-    if(incoming.critical) {
+    if(!incoming.hit) {
+      std::snprintf(line,sizeof(line),"Противник промахнулся: атака %d, защита/СЛ %d.",
+                    incoming.attackRoll,mayDodge?incoming.defenderRoll:incoming.dv);
+      append(line);
+    } else {
+      std::snprintf(line,sizeof(line),
+        "Противник попал: атака %d, урон %d HP, ОС %d.",
+        incoming.attackRoll,incoming.applied.hpDamage,armor_);
+      append(line);
+    }
+    if(incoming.hit && incoming.damage.critical) {
       const auto injury=nightcity::rollCriticalInjury(dice_);
       nightcity::recordCriticalInjury(player,playerInjuries_,false,injury.total);
       const auto newEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
