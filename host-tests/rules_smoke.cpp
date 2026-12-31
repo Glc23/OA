@@ -18,6 +18,20 @@ int main() {
   auto crit=nightcity::applyAttackDamage(target,0,false,5);
   assert(crit.hpDamage==5 && target.hp==22 && target.armorSp==6);
 
+  nightcity::CombatTurn turn(6);
+  assert(turn.movementRemaining==12);
+  assert(turn.spendMovement(5));
+  assert(turn.spendStandardAction());
+  assert(!turn.spendStandardAction());
+  assert(turn.movementRemaining==7);
+  nightcity::CombatTurn runner(5);
+  assert(!runner.spendRun(5));
+  assert(runner.spendMovement(1));
+  assert(runner.spendRun(5));
+  assert(runner.movementRemaining==19);
+  assert(runner.spendMovement(19));
+  assert(!runner.spendMovement(1));
+
   nightcity::Combatant shotTarget;
   nightcity::Dice shotDice{9876};
   const auto shot=nightcity::resolveRangedAttack(shotDice,nightcity::Weapon::AssaultRifle,
