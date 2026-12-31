@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include "NightCityRules.h"
+#include "NightCityCampaignSave.h"
 
 class NightCityRedActivity final : public Activity {
  public:
@@ -25,4 +26,6 @@ class NightCityRedActivity final : public Activity {
   void beginCombat();
   void choose(int row);
   void append(const char* line);
+  void saveCampaign();
+  bool loadCampaign();
 };
