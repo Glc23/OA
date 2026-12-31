@@ -486,6 +486,24 @@ inline bool treatCriticalInjury(InjuryState& state,bool head,int roll,
   return true;
 }
 
+
+inline int stabilizationDv(MedicalSkill skill) {
+  return skill==MedicalSkill::FirstAid?15:(skill==MedicalSkill::Paramedic?13:-1);
+}
+inline void stabilizeAtOneHp(Combatant& target, InjuryState& injury) {
+  if(target.dead || target.hp>0) return;
+  target.hp=1;
+  target.deathSavePenalty=target.baseDeathSavePenalty;
+  injury.stabilized=true;
+}
+inline bool stabilizePatient(Combatant& target, InjuryState& injury,
+                             MedicalSkill skill, int checkTotal) {
+  const int dv=stabilizationDv(skill);
+  if(dv<0 || target.dead || target.hp>0 || checkTotal<dv) return false;
+  stabilizeAtOneHp(target,injury);
+  return true;
+}
+
 enum class AttackMode : uint8_t { SingleShot, Melee, Autofire, SuppressiveFire, Explosive };
 struct AttackResolution {
   bool hit=false;
