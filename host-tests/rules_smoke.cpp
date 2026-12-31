@@ -142,12 +142,12 @@ int main() {
 
   // Next-turn restrictions are persisted in NCR6 while legacy saves default them off.
   nightcity::CampaignSave restrictionSave;
-  restrictionSave.pendingNoActionNextTurn=true;
+  restrictionSave.playerSkills[11]=4; restrictionSave.playerSkills[12]=3;\n  restrictionSave.pendingNoActionNextTurn=true;
   restrictionSave.pendingNoMoveNextTurn=true;
   const std::string restrictionEncoded=nightcity::encodeCampaignSave(restrictionSave);
   nightcity::CampaignSave restrictionDecoded;
   assert(nightcity::decodeCampaignSave(restrictionEncoded,restrictionDecoded));
-  assert(restrictionDecoded.pendingNoActionNextTurn && restrictionDecoded.pendingNoMoveNextTurn);
+  assert(restrictionDecoded.pendingNoActionNextTurn && restrictionDecoded.pendingNoMoveNextTurn);\n  assert(restrictionDecoded.playerSkills[11]==4 && restrictionDecoded.playerSkills[12]==3);
 
   // Treatment DVs follow the critical injury table; successful permanent quick
   // fixes remove only injuries explicitly eligible for that treatment.
@@ -166,6 +166,16 @@ int main() {
   medical.deathSavePenalty=1;
   assert(nightcity::treatCriticalInjury(medical,true,3,nightcity::MedicalSkill::Surgery,17,false));
   assert(medical.deathSavePenalty==0);
+  nightcity::Combatant stabilized; stabilized.hp=0; stabilized.deathSavePenalty=3; stabilized.baseDeathSavePenalty=1;
+  nightcity::InjuryState stabilizationState;
+  assert(nightcity::stabilizationDv(nightcity::MedicalSkill::FirstAid)==15);
+  assert(nightcity::stabilizationDv(nightcity::MedicalSkill::Paramedic)==13);
+  assert(nightcity::stabilizePatient(stabilized,stabilizationState,nightcity::MedicalSkill::Paramedic,13));
+  assert(stabilized.hp==1 && stabilized.deathSavePenalty==1 && stabilizationState.stabilized);
+  nightcity::Combatant failedStabilization; failedStabilization.hp=0;
+  nightcity::InjuryState failedState;
+  assert(!nightcity::stabilizePatient(failedStabilization,failedState,nightcity::MedicalSkill::FirstAid,14));
+  assert(failedStabilization.hp==0 && !failedState.stabilized);
   nightcity::Dice attackDice{54321};
   nightcity::Combatant meleeTarget;
   const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,2,meleeTarget,2);
