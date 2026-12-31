@@ -563,6 +563,61 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,554,"8. FIRST AID",true);
       renderer.drawText(toybox::kUiFontId,14,596,"9. EVENT LOG",true);
       break;
+    case Screen::Settings:
+      renderer.drawText(toybox::kUiFontId,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
+      renderer.drawText(toybox::kUiFontId,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
+      renderer.drawText(toybox::kUiFontId,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
+      renderer.drawText(toybox::kUiFontId,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      break;
+    case Screen::Rules: {
+      renderer.drawText(toybox::kUiFontId,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
+      const char* ruTitles[]={"Проверки действий","Бой и ходы","Ранения и лечение","Роли и развитие"};
+      const char* enTitles[]={"Skill checks","Combat and turns","Wounds and healing","Roles and progress"};
+      renderer.drawText(toybox::kUiFontId,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
+      const char* ru[][5]={
+        {"Бросок: 1d10 + ХАР + навык","Сравните итог со сложностью (СЛ)","Итог не ниже СЛ означает успех","Рефери определяет последствия","Удача может изменить результат"},
+        {"В начале боя бросьте инициативу","В ход доступны движение и действие","Движение обычно: СКО × 2 метра","Атака зависит от дистанции и защиты","Укрытие и броня снижают урон"},
+        {"Ранение зависит от оставшихся ПЗ","Тяжёлое: штраф −2 к действиям","Смертельное: −4 и спасброски","Провал спасброска означает смерть","Стабилизация требует медпроверки"},
+        {"Роль даёт особую способность","ХАР описывают базовые возможности","Навыки добавляются к проверкам","Снаряжение влияет на выживание","Награды двигают кампанию вперёд"}
+      };
+      const char* en[][5]={
+        {"Roll: 1d10 + STAT + skill","Compare the total with the DV","Total equal to or above DV succeeds","The referee decides consequences","Luck may modify a result"},
+        {"Roll initiative at combat start","Your turn allows movement and action","Movement is normally MOVE x 2 m","Attacks use range DV or defense","Cover and armor reduce damage"},
+        {"Wound state depends on remaining HP","Seriously wounded: −2 to actions","Mortally wounded: −4 and death saves","Fail a death save and you die","Stabilization needs a medical check"},
+        {"A role grants a special ability","Stats describe basic capabilities","Skills add to relevant checks","Gear affects survival","Rewards advance the campaign"}
+      };
+      for(int i=0;i<5;++i) renderer.drawText(toybox::kUiFontId,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
+      renderer.drawText(toybox::kUiFontId,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
+      renderer.drawText(toybox::kUiFontId,14,650,language_?"ВВЕРХ: ПРЕДЫДУЩАЯ":"UP: PREVIOUS",true);
+      renderer.drawText(toybox::kUiFontId,14,710,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      break;
+    }
+    case Screen::Info: {
+      renderer.drawText(toybox::kUiFontId,14,90,language_?"СПРАВКА":"HELP",true);
+      const char* ru[][3]={
+        {"Соло — боевой специалист.","Силен в тактике и перестрелках.","Роль помогает в бою."},
+        {"Нетраннер — сетевой хакер.","Работает с цифровыми системами.","Сети требуют отдельной механики."},
+        {"Техник ремонтирует и создаёт.","Работает с инструментами и техникой.","Его роль — инженерная."},
+        {"Медтех лечит и стабилизирует.","Использует меднавыки и хирургию.","Помогает команде выжить."},
+        {"Фиксер ведёт переговоры.","Использует связи и сделки.","Находит нужные ресурсы."},
+        {"Проверка Скрытности определяет успех.","Успех даёт преимущество перед боем.","Провал может поднять тревогу."},
+        {"Подкуп тратит евробаксы.","Это попытка избежать тревоги.","Условия сделки задаёт сценарий."},
+        {"Взлом даёт доступ или сведения.","Нужен подходящий навык.","Результат зависит от проверки."}
+      };
+      const char* en[][3]={
+        {"Solo is a combat specialist.","Strong in tactics and firefights.","The role helps in combat."},
+        {"Netrunner is a network hacker.","Works with digital systems.","Networks use separate mechanics."},
+        {"Tech repairs and creates gear.","Works with tools and machines.","An engineering-focused role."},
+        {"Medtech treats and stabilizes.","Uses medical skills and surgery.","Helps the crew survive."},
+        {"Fixer negotiates and connects.","Uses contacts and deals.","Finds scarce resources."},
+        {"A Stealth check decides success.","Success gives an advantage.","Failure may raise the alarm."},
+        {"A bribe costs eddies.","It may avoid raising the alarm.","The scenario sets the terms."},
+        {"Hacking can reveal data or access.","Use an appropriate skill.","The check determines the result."}
+      };
+      for(int i=0;i<3;++i) renderer.drawText(toybox::kUiFontId,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
+      renderer.drawText(toybox::kUiFontId,14,710,language_?"НАЗАД":"BACK",true);
+      break;
+    }
     case Screen::Result:
       renderer.drawText(toybox::kUiFontId,14,150,finished_?"CONTRACT COMPLETE":"CONTRACT FAILED",true);
       renderer.drawText(toybox::kUiFontId,14,230,"TAP TO RETURN TO MENU",true);
