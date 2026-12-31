@@ -421,6 +421,12 @@ inline int applyFootMovementInjuryDamage(Combatant& target,const CriticalInjuryE
   target.hp-=damage;
   return damage;
 }
+inline int applyFootMovementInjuryDamage(int& hp,const CriticalInjuryEffects& e,int metresMoved) {
+  if(metresMoved<=4||e.recurringHpDamage<=0||hp<=0) return 0;
+  const int damage=e.recurringHpDamage;
+  hp-=damage;
+  return damage;
+}
 inline bool canDodgeWithInjuries(const CriticalInjuryEffects& e) { return !e.cannotDodge; }
 inline int applyInjuryActionPenalty(int total,const CriticalInjuryEffects& e) {
   return total-e.actionPenalty;
