@@ -70,10 +70,10 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
   // NCR4 adds ten player and ten NPC skill ranks after the stat blocks.
-  if(f.size()==64) f.push_back("");
-  if(f.size()!=65 || f[0]!="NCR4") return false;
-  long long v[63]={};
-  for(size_t i=1;i<64;++i) {
+  if(f.size()==74) f.push_back("");
+  if(f.size()!=75 || f[0]!="NCR4") return false;
+  long long v[73]={};
+  for(size_t i=1;i<74;++i) {
     char* e=nullptr; v[i-1]=std::strtoll(f[i].c_str(),&e,10);
     const long long limit=(i==24)?4294967295LL:1000000LL;
     if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>limit) return false;
@@ -106,7 +106,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     s.playerSkills[i]=static_cast<int>(v[53+i]);
     s.enemySkills[i]=static_cast<int>(v[63+i]);
   }
-  const std::string& encoded=f[64];
+  const std::string& encoded=f[74];
   for(size_t i=0;i<encoded.size();++i) {
     if(encoded[i]=='%'&&i+2<encoded.size()) {
       const std::string code=encoded.substr(i,3);
