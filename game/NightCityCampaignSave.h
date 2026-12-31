@@ -66,6 +66,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
     f.push_back(data.substr(pos,next-pos)); pos=next+1;
   }
   // NCR3 + 23 legacy fields + dice + 9 injury/death fields + 20 stats + log.
+  if(f.size()==54) f.push_back("");
   if(f.size()!=55 || f[0]!="NCR3") return false;
   long v[53]={};
   for(size_t i=1;i<54;++i) {
