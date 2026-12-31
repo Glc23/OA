@@ -46,7 +46,7 @@ inline std::string encodeCampaignSave(const CampaignSave& s) {
   for(int v:s.enemyStats) p+="|"+std::to_string(v);
   p+="|";
   for(unsigned char ch:s.log) {
-    if(ch=='%') p+="%25"; else if(ch=='\\n') p+="%0A"; else if(ch=='\\r') p+="%0D";
+    if(ch=='%') p+="%25"; else if(ch=='\n') p+="%0A"; else if(ch=='\r') p+="%0D";
     else if(ch=='|') p+="%7C"; else p.push_back(static_cast<char>(ch));
   }
   char sum[16]; std::snprintf(sum,sizeof(sum),"|%08x",saveChecksum(p)); p+=sum;
@@ -57,7 +57,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   if(checksumAt==std::string::npos || data.size()-checksumAt!=9) return false;
   char* end=nullptr;
   const unsigned long checksum=std::strtoul(data.c_str()+checksumAt+1,&end,16);
-  if(!end||*end!='\\0'||checksum!=saveChecksum(data.substr(0,checksumAt))) return false;
+  if(!end||*end!='\0'||checksum!=saveChecksum(data.substr(0,checksumAt))) return false;
   std::vector<std::string> f;
   size_t pos=0;
   while(pos<checksumAt) {
@@ -71,7 +71,7 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   long v[53]={};
   for(size_t i=1;i<54;++i) {
     char* e=nullptr; v[i-1]=std::strtol(f[i].c_str(),&e,10);
-    if(!e||*e!='\\0'||v[i-1]<-1000000||v[i-1]>1000000) return false;
+    if(!e||*e!='\0'||v[i-1]<-1000000||v[i-1]>1000000) return false;
   }
   if(v[0]<0||v[0]>6||v[12]<0||v[12]>1||v[13]<0||v[13]>1||
      v[14]<1||v[14]>1000000||v[15]<0||v[15]>3||
@@ -98,8 +98,8 @@ inline bool decodeCampaignSave(const std::string& data, CampaignSave& out) {
   for(size_t i=0;i<encoded.size();++i) {
     if(encoded[i]=='%'&&i+2<encoded.size()) {
       const std::string code=encoded.substr(i,3);
-      if(code=="%0A") s.log.push_back('\\n');
-      else if(code=="%0D") s.log.push_back('\\r');
+      if(code=="%0A") s.log.push_back('\n');
+      else if(code=="%0D") s.log.push_back('\r');
       else if(code=="%7C") s.log.push_back('|');
       else if(code=="%25") s.log.push_back('%');
       else s.log.push_back(encoded[i]);
