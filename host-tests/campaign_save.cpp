@@ -18,6 +18,8 @@ int main() {
   source.playerStats[1]=8; source.enemyStats[8]=7;
   source.playerBodyInjuries=0x12; source.playerHeadInjuries=0x04;
   source.enemyBodyInjuries=0x20; source.enemyHeadInjuries=0x08;
+  source.playerSkills[1]=6; source.playerSkills[6]=4;
+  source.enemySkills[1]=3; source.enemySkills[4]=2;
   source.log="Начало боя\\nПопадание: 6\\n";
   const std::string encoded=nightcity::encodeCampaignSave(source);
   nightcity::CampaignSave loaded;
@@ -37,6 +39,8 @@ int main() {
   assert(loaded.playerStats[1]==8 && loaded.enemyStats[8]==7);
   assert(loaded.playerBodyInjuries==0x12 && loaded.playerHeadInjuries==0x04);
   assert(loaded.enemyBodyInjuries==0x20 && loaded.enemyHeadInjuries==0x08);
+  assert(loaded.playerSkills[1]==6 && loaded.playerSkills[6]==4);
+  assert(loaded.enemySkills[1]==3 && loaded.enemySkills[4]==2);
   bool usedBackup=false;
   assert(nightcity::recoverCampaignSave("damaged",encoded,loaded,&usedBackup));
   assert(usedBackup && loaded.playerDeathSavePenalty==3);
