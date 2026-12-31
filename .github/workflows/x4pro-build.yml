@@ -25,6 +25,8 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -I. host-tests/rules_smoke.cpp -o /tmp/nightcity-rules-test
           /tmp/nightcity-rules-test
+          c++ -std=c++17 -Wall -Wextra -Werror -I. host-tests/campaign_save.cpp -o /tmp/nightcity-save-test
+          /tmp/nightcity-save-test
 
   build:
     runs-on: ubuntu-latest
