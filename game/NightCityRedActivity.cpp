@@ -16,9 +16,9 @@ void NightCityRedActivity::onEnter() {
   requestUpdate();
 }
 void NightCityRedActivity::append(const char* s) {
-  if (!log_.empty()) log_ += "\\n";
+  if (!log_.empty()) log_ += "\n";
   log_ += s;
-  if (log_.size() > 900) log_.erase(0, log_.find('\\n') + 1);
+  if (log_.size() > 900) log_.erase(0, log_.find('\n') + 1);
 }
 void NightCityRedActivity::beginCombat() {
   const auto order = nightcity::rollInitiativeOrder(dice_, 8, 6);
