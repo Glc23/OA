@@ -18,6 +18,14 @@ int main() {
   auto crit=nightcity::applyAttackDamage(target,0,false,5);
   assert(crit.hpDamage==5 && target.hp==22 && target.armorSp==6);
 
+  nightcity::Combatant shotTarget;
+  nightcity::Dice shotDice{9876};
+  const auto shot=nightcity::resolveRangedAttack(shotDice,nightcity::Weapon::AssaultRifle,
+      nightcity::Range::R26_50,8,6,shotTarget,7,5,2,false);
+  assert(shot.dv==13);
+  assert(shot.attackRoll>=15 && shot.attackRoll<=24);
+  if(shot.hit) assert(shot.damage.diceCount==5 && shot.applied.hpDamage>=0);
+
   const int faces1[]={2,6,4,6};
   const int faces2[]={1,6,3,5};
   assert(nightcity::criticalInjuryTriggered(faces1,4));
