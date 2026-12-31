@@ -45,6 +45,9 @@ int main() {
   int tiedA=12, tiedB=12;
   nightcity::rerollInitiativeTie(initiativeDice,8,6,tiedA,tiedB);
   assert(tiedA!=tiedB);
+  const auto order=nightcity::rollInitiativeOrder(initiativeDice,8,6);
+  assert(order.first>order.second);
+  assert(order.firstIsA ? order.first>=9 : order.second>=9);
 
   nightcity::Combatant shotTarget;
   nightcity::Dice shotDice{9876};
