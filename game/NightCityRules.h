@@ -129,6 +129,7 @@ inline WeaponDamageRoll rollWeaponDamage(Dice& dice, Weapon weapon) {
   for(int i=0;i<n;++i) { const int face=dice.d6(); total+=face; if(face==6) ++sixes; }
   return {n,total,sixes>=2};
 }
+inline bool rangedAttackHitsDv(int total, int dv) { return dv>=0 && total>=dv; }
 struct RangedAttackResult {
   int attackRoll=0;
   int defenderRoll=0;
@@ -148,7 +149,7 @@ inline RangedAttackResult resolveRangedAttack(Dice& dice, Weapon weapon, Range r
     result.defenderRoll=targetDex+evasionSkill+dice.d10();
     result.hit=result.attackRoll>result.defenderRoll;
   } else {
-    result.hit=result.attackRoll>result.dv;
+    result.hit=rangedAttackHitsDv(result.attackRoll,result.dv);
   }
   if(!result.hit) return result;
   result.damage=rollWeaponDamage(dice,weapon);
