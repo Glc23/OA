@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstddef>
 
 namespace nightcity {
 struct Dice {
@@ -30,6 +31,36 @@ inline int rangedDv(Weapon weapon, Range range) {
   };
   return dv[static_cast<unsigned>(weapon)][static_cast<unsigned>(range)];
 }
+
+struct CriticalInjuryRoll { int die1; int die2; int total; };
+inline bool criticalInjuryTriggered(const int* damageDice, std::size_t count) {
+  int sixes=0;
+  for(std::size_t i=0;i<count;++i) if(damageDice[i]==6) ++sixes;
+  return sixes>=2;
+}
+inline CriticalInjuryRoll rollCriticalInjury(Dice& dice) {
+  const int a=dice.d6(), b=dice.d6();
+  return {a,b,a+b};
+}
+inline const char* criticalInjuryName(bool head, int total) {
+  static constexpr const char* body[11]={
+    "Оторванная рука","Оторванная кисть","Разрыв лёгкого","Перелом рёбер",
+    "Перелом руки","Инородное тело","Перелом ноги","Разрыв мышц",
+    "Травма позвоночника","Раздробленные пальцы","Оторванная нога"
+  };
+  static constexpr const char* headNames[11]={
+    "Потеря глаза","Травма мозга","Повреждение глаза","Сотрясение",
+    "Перелом челюсти","Инородное тело","Хлыстовая травма шеи","Трещина черепа",
+    "Повреждение уха","Раздавленная трахея","Потеря уха"
+  };
+  if(total<2||total>12) return "Некорректный результат";
+  return head?headNames[total-2]:body[total-2];
+}
+inline bool criticalInjuryRaisesDeathSavePenalty(bool head, int total) {
+  if(head) return total==2||total==3||total==8||total==9||total==11||total==12;
+  return total==2||total==3||total==4||total==10||total==12;
+}
+
 struct Combatant {
   int hp=30;
   int maxHp=30;
@@ -67,6 +98,12 @@ inline bool deathSave(Dice& dice, int body, Combatant& target) {
   ++target.deathSavePenalty; // every death-save attempt makes the next harder
   if (!survived) target.dead=true;
   return survived;
+}
+inline void recordCriticalInjury(Combatant& target, bool head, int rollTotal) {
+  if(criticalInjuryRaisesDeathSavePenalty(head,rollTotal)) {
+    ++target.baseDeathSavePenalty;
+    ++target.deathSavePenalty;
+  }
 }
 inline void stabilizeAtOneHp(Combatant& target) {
   if (target.dead) return;
