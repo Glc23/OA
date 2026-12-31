@@ -320,7 +320,7 @@ void NightCityRedActivity::finishPlayerTurn() {
 
 void NightCityRedActivity::saveCampaign() {
   nightcity::CampaignSave state;
-  state.screen=static_cast<int>((screen_==Screen::Menu || screen_==Screen::Character) ? resumeScreen_ : screen_);
+  state.screen=static_cast<int>((screen_==Screen::Menu || screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules || screen_==Screen::Info) ? resumeScreen_ : screen_);
   state.role=role_; state.hp=hp_;
   state.armor=armor_; state.ammo=ammo_; state.eddies=eddies_; state.rep=rep_;
   state.clue=clue_; state.turn=turn_; state.enemyHp=enemyHp_; state.enemyArmor=enemyArmor_;
