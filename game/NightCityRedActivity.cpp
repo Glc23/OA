@@ -398,7 +398,7 @@ bool NightCityRedActivity::loadCampaign() {
 
 void NightCityRedActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-    if (screen_==Screen::Character) screen_=Screen::Menu;
+    if (screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules || screen_==Screen::Info) screen_=Screen::Menu;
     else shelf::leave(renderer, mappedInput);
     requestUpdate();
     return;
@@ -456,7 +456,6 @@ void NightCityRedActivity::loop() {
       break;
     case Screen::Result: choose(0); break;
     case Screen::Log: choose(0); break;
-    case Screen::Settings: case Screen::Rules: case Screen::Info: break;
   }
 }
 void NightCityRedActivity::render(RenderLock&&) {
