@@ -152,6 +152,10 @@ int main() {
   assert((medical.bodyMask&(1u<<(7-2)))==0);
   assert((medical.bodyMask&(1u<<(8-2)))!=0);
   assert(!nightcity::treatCriticalInjury(medical,false,8,nightcity::MedicalSkill::FirstAid,20,false));
+  medical.headMask=static_cast<uint16_t>(1u<<(3-2));
+  medical.deathSavePenalty=1;
+  assert(nightcity::treatCriticalInjury(medical,true,3,nightcity::MedicalSkill::Surgery,17,false));
+  assert(medical.deathSavePenalty==0);
   nightcity::Dice attackDice{54321};
   nightcity::Combatant meleeTarget;
   const auto melee=nightcity::resolveMeleeAttack(attackDice,6,6,5,2,meleeTarget,2);
