@@ -8,7 +8,7 @@
 
 namespace nightcity {
 struct CampaignSave {
-  int version=6;
+  int version=7;
   int screen=0, role=0, hp=30, armor=7, ammo=8, eddies=120, rep=0;
   int clue=0, turn=0, enemyHp=18, enemyArmor=7, medkits=1;
   bool alarm=false, finished=false;
