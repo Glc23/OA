@@ -21,6 +21,7 @@ class NightCityRedActivity final : public Activity {
   int playerInitiative_ = 0, enemyInitiative_ = 0;
   bool playerActsFirst_ = true, initiativeRolled_ = false;
   nightcity::Dice dice_{0xC0FFEEu};
+  nightcity::CombatRound combatRound_{5,true};
   bool alarm_ = false, finished_ = false;
   std::string log_;
   void beginCombat();
@@ -28,4 +29,7 @@ class NightCityRedActivity final : public Activity {
   void append(const char* line);
   void saveCampaign();
   bool loadCampaign();
+  void enemyTurn();
+  void finishPlayerTurn();
+  void checkCombatEnd();
 };
