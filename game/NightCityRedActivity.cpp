@@ -452,7 +452,7 @@ void NightCityRedActivity::loop() {
       else if(y>=470 && y<512) choose(5);
       else if(y>=512 && y<554) choose(6);
       else if(y>=554 && y<596) choose(7);
-      else if(y>=596 && y<638) choose(8);
+      else if(y>=596 && y<638) { if(x>405){infoTopic_=16;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(8); }
       break;
     case Screen::Result: choose(0); break;
     case Screen::Log: choose(0); break;
@@ -526,12 +526,12 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,360,"TAP TO CREATE CHARACTER",true);
       break;
     case Screen::Role:
-      renderer.drawText(toybox::kUiFontId,14,88,"CHOOSE YOUR ROLE",true);
-      renderer.drawText(toybox::kUiFontId,20,190,"SOLO - COMBAT",true);
-      renderer.drawText(toybox::kUiFontId,20,250,"NETRUNNER - HACKER",true);
-      renderer.drawText(toybox::kUiFontId,20,310,"TECH - ENGINEER",true);
-      renderer.drawText(toybox::kUiFontId,20,370,"MEDTECH - MEDIC",true);
-      renderer.drawText(toybox::kUiFontId,20,430,"FIXER - CONTACTS",true);
+      renderer.drawText(toybox::kUiFontId,14,88,language_?"ВЫБЕРИТЕ РОЛЬ":"CHOOSE YOUR ROLE",true);
+      renderer.drawText(toybox::kUiFontId,20,190,language_?"СОЛО - БОЕЦ [?]":"SOLO - COMBAT [?]",true);
+      renderer.drawText(toybox::kUiFontId,20,250,language_?"НЕТРАННЕР [?]":"NETRUNNER [?]",true);
+      renderer.drawText(toybox::kUiFontId,20,310,language_?"ТЕХНИК [?]":"TECH [?]",true);
+      renderer.drawText(toybox::kUiFontId,20,370,language_?"МЕДТЕХ [?]":"MEDTECH [?]",true);
+      renderer.drawText(toybox::kUiFontId,20,430,language_?"ФИКСЕР [?]":"FIXER [?]",true);
       break;
     case Screen::Briefing:
       renderer.drawText(toybox::kUiFontId,14,110,"MISSION BRIEFING",true);
@@ -540,28 +540,28 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(toybox::kUiFontId,14,350,"TAP TO PICK AN APPROACH",true);
       break;
     case Screen::Choice:
-      renderer.drawText(toybox::kUiFontId,14,100,"CHOOSE APPROACH",true);
-      renderer.drawText(toybox::kUiFontId,14,210,"1. SNEAK IN",true);
-      renderer.drawText(toybox::kUiFontId,14,280,"2. BRIBE GUARDS",true);
-      renderer.drawText(toybox::kUiFontId,14,350,"3. HACK TERMINAL",true);
+      renderer.drawText(toybox::kUiFontId,14,100,language_?"ВЫБЕРИТЕ ПОДХОД":"CHOOSE APPROACH",true);
+      renderer.drawText(toybox::kUiFontId,14,210,language_?"1. ПРОНИКНУТЬ [?]":"1. SNEAK IN [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,280,language_?"2. ПОДКУПИТЬ [?]":"2. BRIBE GUARDS [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,350,language_?"3. ВЗЛОМАТЬ [?]":"3. HACK TERMINAL [?]",true);
       break;
     case Screen::Combat:
-      renderer.drawText(toybox::kUiFontId,14,76,"COMBAT - YOUR TURN",true);
+      renderer.drawText(toybox::kUiFontId,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
       std::snprintf(line,sizeof(line),"YOU %dHP  FOE %dHP",hp_,enemyHp_);
       renderer.drawText(toybox::kUiFontId,14,120,line,true);
       std::snprintf(line,sizeof(line),"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
       renderer.drawText(toybox::kUiFontId,14,162,line,true);
       std::snprintf(line,sizeof(line),"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?"READY":"USED");
       renderer.drawText(toybox::kUiFontId,14,204,line,true);
-      renderer.drawText(toybox::kUiFontId,14,260,"1. MOVE",true);
-      renderer.drawText(toybox::kUiFontId,14,302,"2. RUN",true);
-      renderer.drawText(toybox::kUiFontId,14,344,"3. FIRE RIFLE",true);
-      renderer.drawText(toybox::kUiFontId,14,386,"4. TACTICS",true);
-      renderer.drawText(toybox::kUiFontId,14,428,"5. USE MEDKIT",true);
-      renderer.drawText(toybox::kUiFontId,14,470,"6. RELOAD",true);
-      renderer.drawText(toybox::kUiFontId,14,512,"7. END TURN",true);
-      renderer.drawText(toybox::kUiFontId,14,554,"8. FIRST AID",true);
-      renderer.drawText(toybox::kUiFontId,14,596,"9. EVENT LOG",true);
+      renderer.drawText(toybox::kUiFontId,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
+      renderer.drawText(toybox::kUiFontId,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
       break;
     case Screen::Settings:
       renderer.drawText(toybox::kUiFontId,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
