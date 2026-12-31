@@ -1,28 +1,28 @@
 # Night City RED implementation status
 
-## Implemented
+## Implemented in the current rules branch
 
-- CrossPlay native Activity overlay and shelf registration.
-- Portable C++17 rules kernel: D10 skill/opposed checks, ranged DV table, weapon damage dice, REF 8+ dodge, armor SP, critical-injury trigger and death-save helpers.
-- Initiative rolls and tie rerolls.
-- Alternating player/enemy round model with split movement, standard action, Run and turn hand-off.
-- Activity combat controls: move, Run, shoot, tactical action, medkit, reload, end turn and event log.
-- Player attacks use the ranged-weapon resolver; enemy attacks now roll pistol damage and apply armor SP rather than subtracting fixed HP.
-- Campaign save schema v2 with checksum, log escaping, corruption rejection and persistence of player/campaign fields, combat phase, initiative, movement/action budgets and PRNG state.
-- Host rules and save tests in GitHub Actions.
+- Portable rules kernel with D10 skill checks, initiative, ranged DV table, weapon damage, armor SP and critical-injury trigger.
+- Character and NPC stat blocks (INT, REF, DEX, TECH, COOL, WILL, LUCK, MOVE, BODY, EMP) with range validation; Activity initiative and ranged attacks now read REF/DEX/BODY from the saved stat blocks.
+- Death-save resolver with cumulative penalty, natural-10 failure and BODY target; the Activity now rolls a player death save when the next player turn begins after being reduced to 0 HP.
+- Critical-injury identity masks and death-save penalty state are represented in the campaign save; player and enemy injury results are recorded in combat state.
+- Additional portable attack primitives exist for melee, autofire, suppressive-fire contest and explosive damage. These are not yet exposed as complete in-game actions and still require a rulebook audit.
+- NCR3 campaign save codec persists character/NPC stat blocks, death-save state, critical-injury masks, combat state and PRNG state; checksum validation rejects damaged data.
+- Backup recovery checks the primary save first, then falls back to a validated backup copy. A previous primary is copied to backup only when its checksum validates.
+- Host tests cover rules, stat validation, injury state, NCR3 round-trip, checksum rejection and backup selection.
 
-## Still incomplete (do not treat as full Cyberpunk RED implementation)
+## Remaining work — do not call this a complete Cyberpunk RED implementation
 
-- Player/enemy stats and skill values are still partly fixed in the Activity.
-- Death-save state and accumulated critical-injury penalties/effects are not yet persisted or fully applied to both combatants.
-- Critical injury names/effects need a full page-by-page rules audit against the supplied rulebook.
-- Melee, autofire, suppressive fire, grenades/explosives, armor ablation edge cases and full weapon catalogue.
-- Character creation, role abilities, complete skills, netrunning, cyberware, gear, economy, healing and campaign progression.
-- Backup/atomic save recovery and migration from earlier save formats.
-- Physical button mapping, simulator checks and on-device 480x800 rendering/interaction.
+- Full character creation and player-facing editable character sheet; complete skill ranks and role abilities.
+- Full critical-injury effects, duration, treatment, stabilization and healing. Current injury masks do not model every mechanical effect; the critical-injury tables still need verification against the supplied rulebook.
+- Exact rules audit and complete UI integration for melee, autofire, suppressive fire, grenades/explosives, range modifiers, armor ablation edge cases and weapon catalogue.
+- Enemy death saves and full NPC action/decision logic; currently enemy AI is a simple scripted turn.
+- Netrunning, cyberware, gear, inventory, economy, role progression and campaign advancement.
+- Atomic filesystem writes, migration from older save schemas, and physical device validation. Backup recovery is implemented, but two-file writes are not atomic.
+- Physical button mapping and on-device 480x800 rendering/interaction have not been verified.
 
 ## Validation
 
-- GitHub Actions run #52 passed both host rules/save tests and the X4 Pro PlatformIO firmware build on commit `26a1737`.
-- Firmware artifact was uploaded as `night-city-red-x4pro-firmware` (run #52); it has not been flashed or tested on physical hardware.
-- Changes after run #52 require a fresh Actions run before they can be considered validated.
+- Earlier baseline run #52 passed host rules/save tests and X4 Pro firmware build, but that artifact predates the current mechanics work.
+- Current runs are being rechecked after the NCR3 codec and expanded rules changes. Do not treat the latest firmware build as successful until its run reports success.
+- No physical X4 Pro device flash or hardware test has been performed.
