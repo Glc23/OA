@@ -19,6 +19,7 @@ class NightCityRedActivity final : public Activity {
   Screen resumeScreen_ = Screen::Intro;
   int characterPage_ = 0;
   int language_ = 1;
+  int fontSize_ = 1; // 0 small, 1 normal, 2 large
   int rulesPage_ = 0;
   int infoTopic_ = 0;
   Screen infoReturnScreen_ = Screen::Menu;

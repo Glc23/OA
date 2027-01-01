@@ -22,10 +22,13 @@ void NightCityRedActivity::onEnter() {
 void NightCityRedActivity::loadSettings() {
   const String raw=Storage.readFile("/.crosspoint/nightcityred.lang");
   language_ = raw.length()>0 && raw[0]=='0' ? 0 : 1;
+  fontSize_ = raw.length()>1 ? raw[1]-'0' : 1;
+  if(fontSize_<0 || fontSize_>2) fontSize_=1;
 }
 void NightCityRedActivity::saveSettings() {
   Storage.ensureDirectoryExists("/.crosspoint");
-  Storage.writeFile("/.crosspoint/nightcityred.lang",String(language_==1?"1":"0"));
+  char settings[3]={static_cast<char>(language_==1?'1':'0'),static_cast<char>('0'+fontSize_),0};
+  Storage.writeFile("/.crosspoint/nightcityred.lang",String(settings));
 }
 void NightCityRedActivity::append(const char* s) {
   if (!log_.empty()) log_ += "\n";
@@ -89,6 +92,7 @@ void NightCityRedActivity::choose(int row) {
       break;
     case Screen::Settings:
       if(row==0) { language_=1-language_; saveSettings(); }
+      else if(row==1) { fontSize_=(fontSize_+1)%3; saveSettings(); }
       else screen_=Screen::Menu;
       break;
     case Screen::Rules:
@@ -483,7 +487,10 @@ void NightCityRedActivity::loop() {
       if(y>=170 && y<300) {
         if(x>405) { infoTopic_=18; infoReturnScreen_=screen_; screen_=Screen::Info; }
         else choose(0);
-      } else if(y>=680) choose(1);
+      } else if(y>=320 && y<470) {
+        if(x>405) { infoTopic_=18; infoReturnScreen_=screen_; screen_=Screen::Info; }
+        else choose(1);
+      } else if(y>=680) choose(2);
       break;
     case Screen::Rules:
       if(y<170 && x>405) { infoTopic_=23; infoReturnScreen_=screen_; screen_=Screen::Info; }
@@ -525,147 +532,177 @@ void NightCityRedActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const int w=renderer.getScreenWidth();
   renderer.fillRect(0,0,w,58,true);
-  renderer.drawText(toybox::kDisplayFontId,14,14,"NIGHT CITY RED",false);
+  // Keep the title inside the header and align it to the horizontal centre.
+  const char* appTitle="NIGHT CITY RED";
+  const int titleWidth=14*12;
+  renderer.drawText(toybox::kDisplayFontId,(w-titleWidth)/2,4,appTitle,false);
   char line[96];
-  const int textFont = language_ ? NOTOSANS_14_FONT_ID : toybox::kUiFontId;
+  const int textFont = fontSize_==0 ? toybox::kUiFontId :
+                       (fontSize_==2 ? toybox::kDisplayFontId :
+                        (language_ ? NOTOSANS_14_FONT_ID : toybox::kUiFontId));
+  auto drawTextFit = [&](int font,int x,int y,const char* value,bool inverted) {
+    const int maxGlyphs = fontSize_==0 ? 54 : (fontSize_==2 ? 34 : 44);
+    std::string remaining=value ? value : "";
+    int row=0;
+    while(!remaining.empty() && y+row*32<renderer.getScreenHeight()-18) {
+      size_t bytes=0; int glyphs=0; size_t lastSpace=std::string::npos;
+      while(bytes<remaining.size() && glyphs<maxGlyphs) {
+        const unsigned char c=static_cast<unsigned char>(remaining[bytes]);
+        size_t step=(c<0x80)?1:((c&0xE0)==0xC0?2:((c&0xF0)==0xE0?3:4));
+        if(bytes+step>remaining.size()) step=1;
+        if(c==' ') lastSpace=bytes;
+        bytes+=step; ++glyphs;
+      }
+      if(bytes<remaining.size() && lastSpace!=std::string::npos && lastSpace>0) bytes=lastSpace;
+      std::string part=remaining.substr(0,bytes);
+      while(!part.empty() && part.back()==' ') part.pop_back();
+      renderer.drawText(font,x,y+row*32,part.c_str(),inverted);
+      remaining.erase(0,bytes);
+      while(!remaining.empty() && remaining[0]==' ') remaining.erase(0,1);
+      ++row;
+    }
+  };
   const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
   const char* roleNamesRu[]={"СОЛО","НЕТРАННЕР","ТЕХНИК","МЕДТЕХ","ФИКСЕР"};
   switch(screen_) {
     case Screen::Menu:
-      renderer.drawText(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
-      renderer.drawText(textFont,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
-      renderer.drawText(textFont,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
-      renderer.drawText(textFont,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
-      renderer.drawText(textFont,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
-      renderer.drawText(textFont,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
-      renderer.drawText(textFont,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
-      renderer.drawText(textFont,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
-      for(int i=0;i<7;++i) renderer.drawText(textFont,438,170+i*55,"?",true);
-      renderer.drawText(textFont,14,590,language_?"Коснитесь пункта или удерживайте для справки.":"Tap an option or hold for help.",true);
-      renderer.drawText(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
+      drawTextFit(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
+      drawTextFit(textFont,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
+      drawTextFit(textFont,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
+      drawTextFit(textFont,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
+      drawTextFit(textFont,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
+      drawTextFit(textFont,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
+      drawTextFit(textFont,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
+      drawTextFit(textFont,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
+      for(int i=0;i<7;++i) drawTextFit(textFont,438,170+i*55,"?",true);
+      drawTextFit(textFont,14,590,language_?"Коснитесь пункта или удерживайте для справки.":"Tap an option or hold for help.",true);
+      drawTextFit(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
       break;
     case Screen::Character:
-      renderer.drawText(textFont,438,78,"?",true);
-      renderer.drawText(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
+      drawTextFit(textFont,438,78,"?",true);
+      drawTextFit(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
       if (characterPage_ == 0) {
-        renderer.drawText(textFont,14,118,language_?"СОСТОЯНИЕ / ПРОГРЕСС":"STATUS / PROGRESS",true);
+        drawTextFit(textFont,14,118,language_?"СОСТОЯНИЕ / ПРОГРЕСС":"STATUS / PROGRESS",true);
         std::snprintf(line,sizeof(line),language_?"РОЛЬ: %s":"ROLE: %s",(language_?roleNamesRu:roleNames)[role_>=0&&role_<5?role_:0]);
-        renderer.drawText(textFont,14,158,line,true);
+        drawTextFit(textFont,14,158,line,true);
         std::snprintf(line,sizeof(line),language_?"ПЗ %d/30  БР %d":"HP %d/30  SP %d",hp_,armor_);
-        renderer.drawText(textFont,14,198,line,true);
+        drawTextFit(textFont,14,198,line,true);
         std::snprintf(line,sizeof(line),language_?"ПАТР %d  АПТ %d":"AMMO %d  MED %d",ammo_,medkits_);
-        renderer.drawText(textFont,14,238,line,true);
+        drawTextFit(textFont,14,238,line,true);
         std::snprintf(line,sizeof(line),language_?"ЭБ %d  РЕП %d":"ED %d  REP %d",eddies_,rep_);
-        renderer.drawText(textFont,14,278,line,true);
+        drawTextFit(textFont,14,278,line,true);
         std::snprintf(line,sizeof(line),language_?"ХОД %d  УЛИКИ %d":"TURN %d  CLUES %d",turn_,clue_);
-        renderer.drawText(textFont,14,318,line,true);
-        renderer.drawText(textFont,14,366,language_?"ХАРАКТЕРИСТИКИ":"ATTRIBUTES",true);
+        drawTextFit(textFont,14,318,line,true);
+        drawTextFit(textFont,14,366,language_?"ХАРАКТЕРИСТИКИ":"ATTRIBUTES",true);
         std::snprintf(line,sizeof(line),language_?"ИНТ %d РЕФ %d ЛОВ %d":"INT %d REF %d DEX %d",playerStats_.intStat,playerStats_.ref,playerStats_.dex);
-        renderer.drawText(textFont,14,406,line,true);
+        drawTextFit(textFont,14,406,line,true);
         std::snprintf(line,sizeof(line),language_?"ТЕХ %d ХЛАД %d ВОЛЯ %d":"TECH %d COOL %d WILL %d",playerStats_.tech,playerStats_.cool,playerStats_.will);
-        renderer.drawText(textFont,14,446,line,true);
+        drawTextFit(textFont,14,446,line,true);
         std::snprintf(line,sizeof(line),language_?"УДАЧА %d СКО %d":"LUCK %d MOVE %d",playerStats_.luck,playerStats_.move);
-        renderer.drawText(textFont,14,486,line,true);
+        drawTextFit(textFont,14,486,line,true);
         std::snprintf(line,sizeof(line),language_?"ТЕЛО %d ЭМП %d":"BODY %d EMP %d",playerStats_.body,playerStats_.emp);
-        renderer.drawText(textFont,14,526,line,true);
+        drawTextFit(textFont,14,526,line,true);
         std::snprintf(line,sizeof(line),language_?"ШТРАФ СПАСБРОСКА %d":"DEATH SAVE PENALTY %d",playerDeathSavePenalty_);
-        renderer.drawText(textFont,14,566,line,true);
+        drawTextFit(textFont,14,566,line,true);
         std::snprintf(line,sizeof(line),language_?"ТРАВМЫ Т:%u Г:%u":"INJURY B:%u H:%u",static_cast<unsigned>(playerInjuries_.bodyMask),static_cast<unsigned>(playerInjuries_.headMask));
-        renderer.drawText(textFont,14,606,line,true);
+        drawTextFit(textFont,14,606,line,true);
       } else {
-        renderer.drawText(textFont,14,118,language_?"НАВЫКИ / УРОВЕНЬ":"SKILLS / RANK",true);
+        drawTextFit(textFont,14,118,language_?"НАВЫКИ / УРОВЕНЬ":"SKILLS / RANK",true);
         const char* namesEn[]={"HANDGUN","SHOULDER ARMS","AUTOFIRE","BRAWLING","MELEE","EVASION","ATHLETICS","STEALTH","PERCEPTION","CONCENTRATION","FIRST AID","PARAMEDIC","SURGERY"};
         const char* namesRu[]={"ПИСТОЛЕТЫ","СТРЕЛКОВОЕ","АВТОМАТИЧЕСКИЙ ОГОНЬ","ДРАКА","БЛИЖНИЙ БОЙ","УКЛОНЕНИЕ","АТЛЕТИКА","СКРЫТНОСТЬ","ВОСПРИЯТИЕ","СОСРЕДОТОЧЕННОСТЬ","ПЕРВАЯ ПОМОЩЬ","ПАРАМЕДИЦИНА","ХИРУРГИЯ"};
         const char** names=language_?namesRu:namesEn;
         const int ranks[]={playerSkills_.handgun,playerSkills_.shoulderArms,playerSkills_.autofire,playerSkills_.brawling,playerSkills_.melee,playerSkills_.evasion,playerSkills_.athletics,playerSkills_.stealth,playerSkills_.perception,playerSkills_.concentration,playerSkills_.firstAid,playerSkills_.paramedic,playerSkills_.surgery};
         for (int i=0;i<13;++i) {
           std::snprintf(line,sizeof(line),"%s  %d",names[i],ranks[i]);
-          renderer.drawText(textFont,14,158+i*38,line,true);
+          drawTextFit(textFont,14,158+i*38,line,true);
         }
       }
-      renderer.drawText(textFont,14,660,language_?(characterPage_==0?"ВНИЗ: НАВЫКИ":"ВВЕРХ: СОСТОЯНИЕ"):(characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE"),true);
-      renderer.drawText(textFont,14,714,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      drawTextFit(textFont,14,660,language_?(characterPage_==0?"ВНИЗ: НАВЫКИ":"ВВЕРХ: СОСТОЯНИЕ"):(characterPage_==0?"DOWN: SKILLS PAGE":"UP: STATUS PAGE"),true);
+      drawTextFit(textFont,14,714,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Intro:
-      renderer.drawText(textFont,438,105,"?",true);
-      renderer.drawText(textFont,14,105,language_?"НОЧНОЙ ГОРОД / 2077":"NIGHT CITY / 2077",true);
-      renderer.drawText(textFont,14,165,language_?"Дождь смывает неон с улиц Хейвуда.":"Rain drags neon down Heywood's streets.",true);
-      renderer.drawText(textFont,14,215,language_?"В баре «Последний шанс»":"At the cheap Last Chance bar,",true);
-      renderer.drawText(textFont,14,255,language_?"тебя ждёт незнакомец по имени Рэй.":"a stranger named Ray is waiting for you.",true);
-      renderer.drawText(textFont,14,315,language_?"Он предлагает 500 эдди за чип,":"He offers 500 eddies for a data chip,",true);
-      renderer.drawText(textFont,14,355,language_?"который украли у «Тигриных когтей».":"stolen from the Tiger Claws.",true);
-      renderer.drawText(textFont,14,415,language_?"Рэй не говорит, что на нём записано.":"Ray won't say what's stored on it.",true);
-      renderer.drawText(textFont,14,485,language_?"Сначала реши, кем ты будешь в этом городе.":"First, decide who you are in this city.",true);
-      renderer.drawText(textFont,14,570,language_?"КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ":"TAP TO CONTINUE",true);
+      drawTextFit(textFont,438,105,"?",true);
+      drawTextFit(textFont,14,105,language_?"НОЧНОЙ ГОРОД / 2077":"NIGHT CITY / 2077",true);
+      drawTextFit(textFont,14,165,language_?"Дождь смывает неон с улиц Хейвуда.":"Rain drags neon down Heywood's streets.",true);
+      drawTextFit(textFont,14,215,language_?"В баре «Последний шанс»":"At the cheap Last Chance bar,",true);
+      drawTextFit(textFont,14,255,language_?"тебя ждёт незнакомец по имени Рэй.":"a stranger named Ray is waiting for you.",true);
+      drawTextFit(textFont,14,315,language_?"Он предлагает 500 эдди за чип,":"He offers 500 eddies for a data chip,",true);
+      drawTextFit(textFont,14,355,language_?"который украли у «Тигриных когтей».":"stolen from the Tiger Claws.",true);
+      drawTextFit(textFont,14,415,language_?"Рэй не говорит, что на нём записано.":"Ray won't say what's stored on it.",true);
+      drawTextFit(textFont,14,485,language_?"Сначала реши, кем ты будешь в этом городе.":"First, decide who you are in this city.",true);
+      drawTextFit(textFont,14,570,language_?"КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ":"TAP TO CONTINUE",true);
       break;
     case Screen::Role:
-      renderer.drawText(textFont,14,88,language_?"КТО ТЫ В НОЧНОМ ГОРОДЕ?":"WHO ARE YOU IN NIGHT CITY?",true);
-      renderer.drawText(textFont,14,135,language_?"Роль задаёт твою специализацию.":"Your role defines your specialty.",true);
-      renderer.drawText(textFont,20,190,language_?"СОЛО — оружие и тактика [?]":"SOLO — weapons and tactics [?]",true);
-      renderer.drawText(textFont,20,250,language_?"НЕТРАННЕР — цифровые сети [?]":"NETRUNNER — digital networks [?]",true);
-      renderer.drawText(textFont,20,310,language_?"ТЕХНИК — техника и устройства [?]":"TECH — machines and devices [?]",true);
-      renderer.drawText(textFont,20,370,language_?"МЕДТЕХ — медицина и хирургия [?]":"MEDTECH — medicine and surgery [?]",true);
-      renderer.drawText(textFont,20,430,language_?"ФИКСЕР — сделки и связи [?]":"FIXER — deals and contacts [?]",true);
-      renderer.drawText(textFont,14,530,language_?"Сейчас выбор меняет описание истории.":"For now, the choice changes story flavour.",true);
-      renderer.drawText(textFont,14,575,language_?"Боевые навыки персонажа пока общие.":"Character combat skills are shared for now.",true);
+      drawTextFit(textFont,14,88,language_?"КТО ТЫ В НОЧНОМ ГОРОДЕ?":"WHO ARE YOU IN NIGHT CITY?",true);
+      drawTextFit(textFont,14,135,language_?"Роль задаёт твою специализацию.":"Your role defines your specialty.",true);
+      drawTextFit(textFont,20,190,language_?"СОЛО — оружие и тактика [?]":"SOLO — weapons and tactics [?]",true);
+      drawTextFit(textFont,20,250,language_?"НЕТРАННЕР — цифровые сети [?]":"NETRUNNER — digital networks [?]",true);
+      drawTextFit(textFont,20,310,language_?"ТЕХНИК — техника и устройства [?]":"TECH — machines and devices [?]",true);
+      drawTextFit(textFont,20,370,language_?"МЕДТЕХ — медицина и хирургия [?]":"MEDTECH — medicine and surgery [?]",true);
+      drawTextFit(textFont,20,430,language_?"ФИКСЕР — сделки и связи [?]":"FIXER — deals and contacts [?]",true);
+      drawTextFit(textFont,14,530,language_?"Сейчас выбор меняет описание истории.":"For now, the choice changes story flavour.",true);
+      drawTextFit(textFont,14,575,language_?"Боевые навыки персонажа пока общие.":"Character combat skills are shared for now.",true);
       break;
     case Screen::Briefing:
-      renderer.drawText(textFont,438,110,"?",true);
-      renderer.drawText(textFont,14,110,language_?"БРИФИНГ: СКЛАД НА УЛИЦЕ 6-Й":"BRIEFING: 6TH STREET WAREHOUSE",true);
-      renderer.drawText(textFont,14,165,language_?"Цель: забрать чип из серверной.":"Objective: retrieve the chip from the server room.",true);
-      renderer.drawText(textFont,14,215,language_?"Склад охраняют люди «Тигриных когтей».":"Tiger Claws gang members guard the warehouse.",true);
-      renderer.drawText(textFont,14,265,language_?"По словам Рэя, груз привезли ночью.":"Ray says the shipment arrived overnight.",true);
-      renderer.drawText(textFont,14,315,language_?"У тебя 120 эдди, винтовка и аптечка.":"You have 120 eddies, a rifle and one medkit.",true);
-      renderer.drawText(textFont,14,365,language_?"Тревога привлечёт подкрепление.":"An alarm could bring reinforcements.",true);
-      renderer.drawText(textFont,14,435,language_?"Можно искать тихий вход, договориться":"You can find a quiet entrance, negotiate,",true);
-      renderer.drawText(textFont,14,475,language_?"или получить код доступа через терминал.":"or obtain an access code at the terminal.",true);
-      renderer.drawText(textFont,14,560,language_?"КОСНИСЬ, ЧТОБЫ ВЫБРАТЬ ПОДХОД":"TAP TO CHOOSE YOUR APPROACH",true);
+      drawTextFit(textFont,438,110,"?",true);
+      drawTextFit(textFont,14,110,language_?"БРИФИНГ: СКЛАД НА УЛИЦЕ 6-Й":"BRIEFING: 6TH STREET WAREHOUSE",true);
+      drawTextFit(textFont,14,165,language_?"Цель: забрать чип из серверной.":"Objective: retrieve the chip from the server room.",true);
+      drawTextFit(textFont,14,215,language_?"Склад охраняют люди «Тигриных когтей».":"Tiger Claws gang members guard the warehouse.",true);
+      drawTextFit(textFont,14,265,language_?"По словам Рэя, груз привезли ночью.":"Ray says the shipment arrived overnight.",true);
+      drawTextFit(textFont,14,315,language_?"У тебя 120 эдди, винтовка и аптечка.":"You have 120 eddies, a rifle and one medkit.",true);
+      drawTextFit(textFont,14,365,language_?"Тревога привлечёт подкрепление.":"An alarm could bring reinforcements.",true);
+      drawTextFit(textFont,14,435,language_?"Можно искать тихий вход, договориться":"You can find a quiet entrance, negotiate,",true);
+      drawTextFit(textFont,14,475,language_?"или получить код доступа через терминал.":"or obtain an access code at the terminal.",true);
+      drawTextFit(textFont,14,560,language_?"КОСНИСЬ, ЧТОБЫ ВЫБРАТЬ ПОДХОД":"TAP TO CHOOSE YOUR APPROACH",true);
       break;
     case Screen::Choice:
-      renderer.drawText(textFont,14,100,language_?"КАК ПОПАСТЬ ВНУТРЬ?":"HOW WILL YOU GET INSIDE?",true);
-      renderer.drawText(textFont,438,205,"?",true);
-      renderer.drawText(textFont,14,185,language_?"1. ТИХО: проверка Скрытности":"1. SNEAK: Stealth skill check",true);
-      renderer.drawText(textFont,14,225,language_?"Успех: тайный вход и +40 эдди.":"Success: hidden entrance and +40 eddies.",true);
-      renderer.drawText(textFont,438,295,"?",true);
-      renderer.drawText(textFont,14,275,language_?"2. ПОДКУП: заплатить 30 эдди":"2. BRIBE: pay 30 eddies",true);
-      renderer.drawText(textFont,14,315,language_?"Риск: охрана может поднять тревогу.":"Risk: guards may raise the alarm.",true);
-      renderer.drawText(textFont,438,385,"?",true);
-      renderer.drawText(textFont,14,365,language_?"3. ТЕРМИНАЛ: найти код доступа":"3. TERMINAL: search for an access code",true);
-      renderer.drawText(textFont,14,405,language_?"Улика даст преимущество в бою.":"A clue gives you an edge in combat.",true);
-      renderer.drawText(textFont,14,510,language_?"Выбор необратим для этого контракта.":"This choice is permanent for this contract.",true);
+      drawTextFit(textFont,14,100,language_?"КАК ПОПАСТЬ ВНУТРЬ?":"HOW WILL YOU GET INSIDE?",true);
+      drawTextFit(textFont,438,205,"?",true);
+      drawTextFit(textFont,14,185,language_?"1. ТИХО: проверка Скрытности":"1. SNEAK: Stealth skill check",true);
+      drawTextFit(textFont,14,225,language_?"Успех: тайный вход и +40 эдди.":"Success: hidden entrance and +40 eddies.",true);
+      drawTextFit(textFont,438,295,"?",true);
+      drawTextFit(textFont,14,275,language_?"2. ПОДКУП: заплатить 30 эдди":"2. BRIBE: pay 30 eddies",true);
+      drawTextFit(textFont,14,315,language_?"Риск: охрана может поднять тревогу.":"Risk: guards may raise the alarm.",true);
+      drawTextFit(textFont,438,385,"?",true);
+      drawTextFit(textFont,14,365,language_?"3. ТЕРМИНАЛ: найти код доступа":"3. TERMINAL: search for an access code",true);
+      drawTextFit(textFont,14,405,language_?"Улика даст преимущество в бою.":"A clue gives you an edge in combat.",true);
+      drawTextFit(textFont,14,510,language_?"Выбор необратим для этого контракта.":"This choice is permanent for this contract.",true);
       break;
     case Screen::Combat:
-      renderer.drawText(textFont,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
+      drawTextFit(textFont,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
       std::snprintf(line,sizeof(line),language_?"ВЫ %dПЗ  ВРАГ %dПЗ":"YOU %dHP  FOE %dHP",hp_,enemyHp_);
-      renderer.drawText(textFont,14,120,line,true);
+      drawTextFit(textFont,14,120,line,true);
       std::snprintf(line,sizeof(line),language_?"РАУНД %d  ТРЕВОГА %s":"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
-      renderer.drawText(textFont,14,162,line,true);
+      drawTextFit(textFont,14,162,line,true);
       std::snprintf(line,sizeof(line),language_?"ХОДЬБА %dм  ДЕЙСТВИЕ %s":"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?(language_?"ЕСТЬ":"READY"):(language_?"ИЗРАСХ.":"USED"));
-      renderer.drawText(textFont,14,204,line,true);
-      renderer.drawText(textFont,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
-      renderer.drawText(textFont,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
-      renderer.drawText(textFont,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
-      renderer.drawText(textFont,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
-      renderer.drawText(textFont,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
-      renderer.drawText(textFont,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
-      renderer.drawText(textFont,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
-      renderer.drawText(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
-      renderer.drawText(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
+      drawTextFit(textFont,14,204,line,true);
+      drawTextFit(textFont,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
+      drawTextFit(textFont,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
+      drawTextFit(textFont,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
+      drawTextFit(textFont,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
+      drawTextFit(textFont,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
+      drawTextFit(textFont,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
+      drawTextFit(textFont,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
+      drawTextFit(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
+      drawTextFit(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
       break;
     case Screen::Settings:
-      renderer.drawText(textFont,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
-      renderer.drawText(textFont,14,320,language_?"Удерживайте пункт для справки.":"Hold an item for help.",true);
-      renderer.drawText(textFont,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
-      renderer.drawText(textFont,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
-      renderer.drawText(textFont,438,190,"?",true);
-      renderer.drawText(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      drawTextFit(textFont,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
+      drawTextFit(textFont,14,120,language_?"ИЗМЕНЕНИЯ СОХРАНЯЮТСЯ АВТОМАТИЧЕСКИ.":"CHANGES ARE SAVED AUTOMATICALLY.",true);
+      drawTextFit(textFont,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
+      drawTextFit(textFont,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
+      drawTextFit(textFont,20,350,language_?"РАЗМЕР ШРИФТА: ":"FONT SIZE: ",true);
+      drawTextFit(textFont,20,405,fontSize_==0?(language_?"МАЛЕНЬКИЙ":"SMALL"):(fontSize_==1?(language_?"СРЕДНИЙ":"MEDIUM"):(language_?"БОЛЬШОЙ":"LARGE")),true);
+      drawTextFit(textFont,438,190,"?",true);
+      drawTextFit(textFont,438,350,"?",true);
+      drawTextFit(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     case Screen::Rules: {
-      renderer.drawText(textFont,438,82,"?",true);
-      renderer.drawText(textFont,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
+      drawTextFit(textFont,438,82,"?",true);
+      drawTextFit(textFont,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
       const char* ruTitles[]={"Проверки действий","Бой и ходы","Ранения и лечение","Роли и развитие"};
       const char* enTitles[]={"Skill checks","Combat and turns","Wounds and healing","Roles and progress"};
-      renderer.drawText(textFont,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
+      drawTextFit(textFont,14,132,language_?ruTitles[rulesPage_]:enTitles[rulesPage_],true);
       const char* ru[][5]={
         {"Проверка = ХАР + навык + 1d10","Сравни результат со сложностью (СЛ)","10: добавь ещё один бросок 1d10","1: вычти ещё один бросок 1d10","УДЧ даёт +1 за каждое очко"},
         {"Инициатива = РЕФ + 1d10","Ход: перемещение + обычное действие","Перемещение: до СКО × 2 метров","Бег даёт второе перемещение","Атаки зависят от дистанции и защиты"},
@@ -678,14 +715,14 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"HP determines wound state","Seriously wounded: −2 to actions","Mortally wounded: −4 and death saves","Fail a death save and you die","Stabilization DV: 10 / 13 / 15"},
         {"A role grants a special ability","Skills add to relevant checks","Gear affects what you can do","Improvement points raise skills/roles","See the rulebook for full rules"}
       };
-      for(int i=0;i<5;++i) renderer.drawText(textFont,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
-      renderer.drawText(textFont,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
-      renderer.drawText(textFont,14,650,language_?"ВВЕРХ: ПРЕДЫДУЩАЯ":"UP: PREVIOUS",true);
-      renderer.drawText(textFont,14,710,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+      for(int i=0;i<5;++i) drawTextFit(textFont,14,190+i*68,language_?ru[rulesPage_][i]:en[rulesPage_][i],true);
+      drawTextFit(textFont,14,600,language_?"ВНИЗ: СЛЕДУЮЩАЯ":"DOWN: NEXT",true);
+      drawTextFit(textFont,14,650,language_?"ВВЕРХ: ПРЕДЫДУЩАЯ":"UP: PREVIOUS",true);
+      drawTextFit(textFont,14,710,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
       break;
     }
     case Screen::Info: {
-      renderer.drawText(textFont,14,90,language_?"СПРАВКА":"HELP",true);
+      drawTextFit(textFont,14,90,language_?"СПРАВКА":"HELP",true);
       const char* ru[][3]={
         {"Соло — боевой специалист.","Силен в тактике и перестрелках.","Роль помогает в бою."},
         {"Нетраннер — сетевой хакер.","Работает с цифровыми системами.","Сети требуют отдельной механики."},
@@ -705,7 +742,7 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Медпроверки лечат травмы.","Первая помощь стабилизирует.","Некоторые травмы лечит хирург."},
         {"Здесь показаны события кампании.","Журнал помогает следить за исходами.","Старые записи могут исчезать."},
         {"Главное меню управляет кампанией.","Новая игра начинает контракт с нуля.","Продолжить возвращает к текущему этапу."},
-        {"Здесь выбирается язык интерфейса.","Переключение сохраняется на устройстве.","Изменение применяется сразу."},
+        {"Здесь выбирается язык и размер шрифта.","Настройки сохраняются на устройстве.","Размер можно менять между малым, средним и крупным."},
         {"Это вступление к кампании.","Оно задаёт место и завязку истории.","Нажмите, чтобы создать персонажа."},
         {"Здесь изложена цель контракта.","Нужно вернуть украденный чип.","Далее выберите способ проникновения."},
         {"Первая страница карточки игрока.","Показывает роль, ресурсы и характеристики.","Травмы и штрафы тоже учитываются."},
@@ -716,7 +753,7 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Открыть карточку персонажа.","Здесь характеристики, ресурсы и травмы.","Вторая страница содержит навыки."},
         {"Сохранить текущий прогресс.","Состояние кампании записывается на устройство.","Автосохранение также работает после действий."},
         {"Загрузить сохранённую кампанию.","Текущее состояние будет заменено.","Повреждённое сохранение не загрузится."},
-        {"Открыть настройки игры.","Сейчас здесь можно сменить язык.","Удерживайте пункт для этой справки."},
+        {"Открыть настройки игры.","Здесь можно сменить язык и размер шрифта.","Настройки сохраняются автоматически."},
         {"Открыть краткий справочник правил.","Здесь собраны основные механики.","Полные правила — в книге Cyberpunk RED."}
       };
       const char* en[][3]={
@@ -738,7 +775,7 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Medical checks treat injuries.","First Aid or Paramedic can stabilize.","Some injuries need surgery."},
         {"Review recent campaign events.","Use the log to follow outcomes.","Older entries may scroll away."},
         {"The main menu manages the campaign.","New Game starts a fresh contract.","Continue returns to the current stage."},
-        {"Choose the interface language here.","The selection is saved on the device.","Changes apply immediately."},
+        {"Choose the interface language and font size here.","Settings are saved on the device.","Choose small, medium or large text."},
         {"This is the campaign introduction.","It establishes the setting and premise.","Tap to create your character."},
         {"This screen explains the contract goal.","Recover the stolen chip.","Choose an approach next."},
         {"First page of the player card.","Shows role, resources and attributes.","Injuries and penalties are included."},
@@ -749,19 +786,19 @@ void NightCityRedActivity::render(RenderLock&&) {
         {"Open the player character card.","Review attributes, resources and injuries.","The second page lists skills."},
         {"Save current progress.","Campaign state is written to device storage.","Automatic saving also runs after actions."},
         {"Load a saved campaign.","The current state will be replaced.","A damaged save cannot be loaded."},
-        {"Open game settings.","You can currently change the language.","Hold this item to show this help."},
+        {"Open game settings.","Change the language and font size here.","Settings are saved automatically."},
         {"Open the short rules reference.","It summarizes the core mechanics.","Full rules are in the Cyberpunk RED book."}
       };
-      for(int i=0;i<3;++i) renderer.drawText(textFont,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
-      renderer.drawText(textFont,14,710,language_?"НАЗАД":"BACK",true);
+      for(int i=0;i<3;++i) drawTextFit(textFont,14,170+i*72,language_?ru[infoTopic_][i]:en[infoTopic_][i],true);
+      drawTextFit(textFont,14,710,language_?"НАЗАД":"BACK",true);
       break;
     }
     case Screen::Result:
-      renderer.drawText(textFont,14,150,language_?(finished_?"КОНТРАКТ ВЫПОЛНЕН":"КОНТРАКТ ПРОВАЛЕН"):(finished_?"CONTRACT COMPLETE":"CONTRACT FAILED"),true);
-      renderer.drawText(textFont,14,230,language_?"КОСНИТЕСЬ, ЧТОБЫ ВЕРНУТЬСЯ":"TAP TO RETURN TO MENU",true);
+      drawTextFit(textFont,14,150,language_?(finished_?"КОНТРАКТ ВЫПОЛНЕН":"КОНТРАКТ ПРОВАЛЕН"):(finished_?"CONTRACT COMPLETE":"CONTRACT FAILED"),true);
+      drawTextFit(textFont,14,230,language_?"КОСНИТЕСЬ, ЧТОБЫ ВЕРНУТЬСЯ":"TAP TO RETURN TO MENU",true);
       break;
     case Screen::Log:
-      renderer.drawText(textFont,14,82,language_?"ЖУРНАЛ СОБЫТИЙ":"EVENT LOG",true);
+      drawTextFit(textFont,14,82,language_?"ЖУРНАЛ СОБЫТИЙ":"EVENT LOG",true);
       // Wrap long narrative entries and keep the newest readable lines.
       {
         std::string visible[10];
@@ -790,9 +827,9 @@ void NightCityRedActivity::render(RenderLock&&) {
         }
         int y=140;
         for(int row=0;row<count && y<610;++row,y+=48)
-          renderer.drawText(textFont,14,y,visible[row].c_str(),true);
+          drawTextFit(textFont,14,y,visible[row].c_str(),true);
       }
-      renderer.drawText(textFont,14,650,language_?"КОСНИТЕСЬ ДЛЯ ВОЗВРАТА":"TAP TO RETURN",true);
+      drawTextFit(textFont,14,650,language_?"КОСНИТЕСЬ ДЛЯ ВОЗВРАТА":"TAP TO RETURN",true);
       break;
   }
   renderer.displayBuffer();
