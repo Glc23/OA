@@ -172,7 +172,10 @@ int main() {
   nightcity::InjuryState medical;
   medical.bodyMask=static_cast<uint16_t>((1u<<(7-2))|(1u<<(8-2)));
   assert(nightcity::injuryQuickFixDv(false,7,nightcity::MedicalSkill::FirstAid)==13);
-  assert(nightcity::injuryTreatmentDv(false,8,nightcity::MedicalSkill::Surgery)==13);
+  assert(nightcity::injuryTreatmentDv(false,5,nightcity::MedicalSkill::Surgery)==17);
+  assert(nightcity::injuryTreatmentDv(false,6,nightcity::MedicalSkill::Surgery)==17);
+  assert(nightcity::injuryTreatmentDv(false,8,nightcity::MedicalSkill::Surgery)==17);
+  assert(nightcity::injuryTreatmentDv(false,12,nightcity::MedicalSkill::Surgery)==15);
   assert(nightcity::injuryTreatmentDv(false,2,nightcity::MedicalSkill::Surgery)==17);
   assert(nightcity::injuryTreatmentDv(true,9,nightcity::MedicalSkill::Paramedic)==15);
   assert(nightcity::injuryQuickFixDv(true,5,nightcity::MedicalSkill::FirstAid)==13);
