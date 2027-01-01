@@ -762,20 +762,35 @@ void NightCityRedActivity::render(RenderLock&&) {
       break;
     case Screen::Log:
       renderer.drawText(textFont,14,82,language_?"ЖУРНАЛ СОБЫТИЙ":"EVENT LOG",true);
-      // Draw a bounded tail of the log, one clipped line at a time.
+      // Wrap long narrative entries and keep the newest readable lines.
       {
-        size_t end=log_.size();
-        int y=140;
-        for(int row=0;row<10 && end>0 && y<610;++row) {
-          size_t start=log_.rfind('\n',end==0?0:end-1);
-          start=(start==std::string::npos)?0:start+1;
-          std::string entry=log_.substr(start,end-start);
-          if(entry.size()>23) entry=entry.substr(0,22)+"~";
-          renderer.drawText(textFont,14,y,entry.c_str(),true);
-          if(start==0) break;
-          end=start-1;
-          y+=48;
+        std::string visible[10];
+        int count=0;
+        size_t pos=0;
+        while(pos<log_.size()) {
+          size_t end=log_.find('\n',pos);
+          if(end==std::string::npos) end=log_.size();
+          std::string entry=log_.substr(pos,end-pos);
+          while(!entry.empty()) {
+            size_t take=entry.size()>23?23:entry.size();
+            if(take<entry.size()) {
+              size_t space=entry.rfind(' ',take);
+              if(space!=std::string::npos && space>10) take=space;
+            }
+            std::string part=entry.substr(0,take);
+            if(count==10) {
+              for(int k=1;k<10;++k) visible[k-1]=visible[k];
+              count=9;
+            }
+            visible[count++]=part;
+            entry.erase(0,take);
+            while(!entry.empty() && entry[0]==' ') entry.erase(0,1);
+          }
+          pos=end+1;
         }
+        int y=140;
+        for(int row=0;row<count && y<610;++row,y+=48)
+          renderer.drawText(textFont,14,y,visible[row].c_str(),true);
       }
       renderer.drawText(textFont,14,650,language_?"КОСНИТЕСЬ ДЛЯ ВОЗВРАТА":"TAP TO RETURN",true);
       break;
