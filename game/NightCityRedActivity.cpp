@@ -8,6 +8,13 @@
 #include <cstring>
 #include "../../fontIds.h"
 
+static const char* localizedCriticalInjuryName(bool head,int total,bool russian) {
+  static const char* bodyEn[11]={"Dismembered arm","Dismembered hand","Collapsed lung","Broken ribs","Broken arm","Foreign object","Broken leg","Torn muscle","Spinal injury","Crushed fingers","Dismembered leg"};
+  static const char* headEn[11]={"Lost eye","Brain injury","Damaged eye","Concussion","Broken jaw","Foreign object","Whiplash","Cracked skull","Damaged ear","Crushed windpipe","Lost ear"};
+  if(total<2||total>12) return russian?"Некорректный результат":"Invalid result";
+  return russian?nightcity::criticalInjuryName(head,total):(head?headEn[total-2]:bodyEn[total-2]);
+}
+
 std::unique_ptr<Activity> NightCityRedActivity::create(GfxRenderer& r, MappedInputManager& i) {
   return makeUniqueNoThrow<NightCityRedActivity>(r, i);
 }
@@ -181,7 +188,7 @@ void NightCityRedActivity::choose(int row) {
             enemyDeathSavePenalty_=target.deathSavePenalty;
             enemyHp_ = target.hp;
             std::snprintf(detail,sizeof(detail),language_?"Критическая травма: %s (%d).":"Critical injury: %s (%d).",
-                          nightcity::criticalInjuryName(false,injury.total),injury.total);
+                          localizedCriticalInjuryName(false,injury.total,language_!=0),injury.total);
             append(detail);
           }
         }
@@ -204,7 +211,7 @@ void NightCityRedActivity::choose(int row) {
       } else if (row == 5) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
         if(injuryEffects.handDisabled) { append(language_?"Нельзя перезарядить оружие: кисть повреждена.":"Cannot reload: hand is disabled."); break; }
-        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        if (!combatRound_.playerStandardAction()) { append(language_?"Обычное действие уже потрачено.":"Standard action already used."); break; }
         const int loaded=8-ammo_; ammo_ = 8;
         char reloadLine[96]; std::snprintf(reloadLine,sizeof(reloadLine),language_?"Ты меняешь магазин: добавлено %d патронов.":"You replace the magazine: %d rounds loaded.",loaded); append(reloadLine);
         append(language_?"Винтовка снова готова к стрельбе.":"Your rifle is ready to fire again.");
@@ -251,7 +258,7 @@ void NightCityRedActivity::choose(int row) {
                 if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,med[i],check.total,quick[i])) {
                   if(deathPenaltyInjury && playerDeathSavePenalty_>0) --playerDeathSavePenalty_;
                   char line[128]; std::snprintf(line,sizeof(line),language_?"Лечение: устранена травма «%s», результат %d / СЛ %d.":"Treatment: %s cleared, result %d / DV %d.",
-                    nightcity::criticalInjuryName(head!=0,roll),check.total,dv); append(line); treated=true;
+                    localizedCriticalInjuryName(head!=0,roll,language_!=0),check.total,dv); append(line); treated=true;
                 } else {
                   char line[96]; std::snprintf(line,sizeof(line),language_?"Лечение не удалось: %d / СЛ %d.":"Treatment failed: %d / DV %d.",check.total,dv); append(line); treated=true;
                 }
@@ -317,15 +324,12 @@ void NightCityRedActivity::enemyTurn() {
     playerDeathSavePenalty_=player.deathSavePenalty; playerDead_=player.dead;
     char line[128];
     if(!incoming.hit) {
-      std::snprintf(line,sizeof(line),"Enemy missed: attack %d, defense/DV %d.",
-                    incoming.attackRoll,mayDodge?incoming.defenderRoll:incoming.dv);
+      std::snprintf(line,sizeof(line),language_?"Враг промахнулся: атака %d, защита/СЛ %d.":"Enemy missed: attack %d, defense/DV %d.",incoming.attackRoll,mayDodge?incoming.defenderRoll:incoming.dv);
       append(line);
       append(language_ ? "Пуля ударяет в стену рядом с тобой. Осколки бетона сыплются на пол." :
                          "The round strikes the wall beside you. Concrete chips scatter across the floor.");
     } else {
-      std::snprintf(line,sizeof(line),
-        "Enemy hit: attack %d, damage %d HP, SP %d.",
-        incoming.attackRoll,incoming.applied.hpDamage,armor_);
+      std::snprintf(line,sizeof(line),language_?"Враг попал: атака %d, урон %d ПЗ, броня %d.":"Enemy hit: attack %d, damage %d HP, SP %d.",incoming.attackRoll,incoming.applied.hpDamage,armor_);
       append(line);
       append(language_ ? "Выстрел охранника находит цель. Броня смягчает удар, но боль остаётся." :
                          "The guard's shot finds its mark. Armor softens the impact, but the pain is real.");
@@ -336,8 +340,7 @@ void NightCityRedActivity::enemyTurn() {
       // not again on every later turn merely because the injury remains.
       if(injury.total==10) pendingNoActionNextTurn_=true;
       playerDeathSavePenalty_=player.deathSavePenalty;
-      std::snprintf(line,sizeof(line),"Critical body injury: %s (%d).",
-                    nightcity::criticalInjuryName(false,injury.total),injury.total);
+      std::snprintf(line,sizeof(line),language_?"Критическая травма тела: %s (%d).":"Critical body injury: %s (%d).",localizedCriticalInjuryName(false,injury.total,language_!=0),injury.total);
       append(line);
     }
   }
