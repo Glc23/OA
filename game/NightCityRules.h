@@ -486,7 +486,6 @@ inline int injuryTreatmentDv(bool head,int roll,MedicalSkill skill) {
     if((roll==5||roll==6||roll==8) && skill==MedicalSkill::Surgery) return 17;
     if(roll==10 && skill==MedicalSkill::Surgery) return 15;
     if(roll==11 && skill==MedicalSkill::Surgery) return 15;
-    if(roll==12 && skill==MedicalSkill::Surgery) return 15;
   }
   return -1;
 }

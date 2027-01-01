@@ -190,7 +190,7 @@ int main() {
   assert(nightcity::injuryTreatmentDv(false,5,nightcity::MedicalSkill::Surgery)==17);
   assert(nightcity::injuryTreatmentDv(false,6,nightcity::MedicalSkill::Surgery)==17);
   assert(nightcity::injuryTreatmentDv(false,8,nightcity::MedicalSkill::Surgery)==17);
-  assert(nightcity::injuryTreatmentDv(false,12,nightcity::MedicalSkill::Surgery)==15);
+  assert(nightcity::injuryTreatmentDv(false,12,nightcity::MedicalSkill::Surgery)==17);
   assert(nightcity::injuryTreatmentDv(false,2,nightcity::MedicalSkill::Surgery)==17);
   assert(nightcity::injuryTreatmentDv(true,9,nightcity::MedicalSkill::Paramedic)==15);
   assert(nightcity::injuryQuickFixDv(true,5,nightcity::MedicalSkill::FirstAid)==13);
