@@ -1,4 +1,5 @@
 name: X4 Pro firmware build
+# Night City RED combat layout refresh
 
 on:
   workflow_dispatch:
