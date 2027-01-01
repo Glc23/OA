@@ -535,14 +535,20 @@ void NightCityRedActivity::render(RenderLock&&) {
   // Book-like monochrome masthead: compact type, measured conservative width,
   // centred in the 480 px viewport instead of relying on display-font metrics.
   const char* appTitle="NIGHT CITY RED";
-  const int headerFont=NOTOSANS_14_FONT_ID;
+  const int headerFont=UI_12_FONT_ID;
   const int titleWidth=14*9;
   renderer.drawText(headerFont,(w-titleWidth)/2,18,appTitle,false);
   renderer.fillRect(14,56,w-28,2,true);
   char line[96];
-  const int textFont = fontSize_==0 ? toybox::kUiFontId :
-                       (fontSize_==2 ? toybox::kDisplayFontId :
-                        (language_ ? NOTOSANS_14_FONT_ID : toybox::kUiFontId));
+  // Only use font families registered by CrossPlay at startup. The
+  // previous NOTOSANS_14/16 and custom display IDs are not registered on X4 Pro,
+  // so EpdFont silently skipped most glyphs (digits/punctuation still appeared).
+  // UI_10, NOTOSANS_12 and UI_12 are registered and include Cyrillic.
+  const int textFont = language_
+      ? (fontSize_==0 ? UI_10_FONT_ID :
+         (fontSize_==1 ? NOTOSANS_12_FONT_ID : UI_12_FONT_ID))
+      : (fontSize_==0 ? toybox::kUiFontId :
+         (fontSize_==2 ? toybox::kDisplayFontId : toybox::kUiFontId));
   auto drawTextFit = [&](int font,int x,int y,const char* value,bool inverted) {
     const int maxGlyphs = fontSize_==0 ? 54 : (fontSize_==2 ? 34 : 44);
     std::string remaining=value ? value : "";
