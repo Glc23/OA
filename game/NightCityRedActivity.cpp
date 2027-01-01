@@ -561,11 +561,15 @@ void NightCityRedActivity::render(RenderLock&&) {
       break;
     case Screen::Intro:
       renderer.drawText(textFont,438,105,"?",true);
-      renderer.drawText(textFont,14,105,language_?"НАЧАЛО КАМПАНИИ":"CAMPAIGN INTRO",true);
-      renderer.drawText(textFont,14,170,"NIGHT CITY / 2077",true);
-      renderer.drawText(textFont,14,220,language_?"Украденный чип. Опасная сделка.":"A stolen chip. A bad deal.",true);
-      renderer.drawText(textFont,14,270,language_?"Один контракт. Твой выбор.":"One contract. Your choice.",true);
-      renderer.drawText(textFont,14,360,language_?"КОСНИТЕСЬ, ЧТОБЫ СОЗДАТЬ ГЕРОЯ":"TAP TO CREATE CHARACTER",true);
+      renderer.drawText(textFont,14,105,language_?"НОЧНОЙ ГОРОД / 2077":"NIGHT CITY / 2077",true);
+      renderer.drawText(textFont,14,165,language_?"Дождь смывает неон с улиц Хейвуда.":"Rain drags neon down Heywood's streets.",true);
+      renderer.drawText(textFont,14,215,language_?"В баре «Последний шанс»":"At the cheap Last Chance bar,",true);
+      renderer.drawText(textFont,14,255,language_?"тебя ждёт незнакомец по имени Рэй.":"a stranger named Ray is waiting for you.",true);
+      renderer.drawText(textFont,14,315,language_?"Он предлагает 500 эдди за чип,":"He offers 500 eddies for a data chip,",true);
+      renderer.drawText(textFont,14,355,language_?"который украли у «Тигриных когтей».":"stolen from the Tiger Claws.",true);
+      renderer.drawText(textFont,14,415,language_?"Рэй не говорит, что на нём записано.":"Ray won't say what's stored on it.",true);
+      renderer.drawText(textFont,14,485,language_?"Сначала реши, кем ты будешь в этом городе.":"First, decide who you are in this city.",true);
+      renderer.drawText(textFont,14,570,language_?"КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ":"TAP TO CONTINUE",true);
       break;
     case Screen::Role:
       renderer.drawText(textFont,14,88,language_?"ВЫБЕРИТЕ РОЛЬ":"CHOOSE YOUR ROLE",true);
