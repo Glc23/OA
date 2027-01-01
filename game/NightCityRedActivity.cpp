@@ -398,17 +398,24 @@ bool NightCityRedActivity::loadCampaign() {
 }
 
 void NightCityRedActivity::loop() {
-  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-    if (screen_==Screen::Info) screen_=infoReturnScreen_;
-    else if (screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules) screen_=Screen::Menu;
-    else shelf::leave(renderer, mappedInput);
-    requestUpdate();
+  int x=0,y=0;
+  // Read touch input BEFORE Back: wasReleased(Back) internally probes the
+  // touch stream for the header-back gesture and consumes ordinary taps too.
+  // Doing that first made every help icon and menu tap disappear.
+  const bool sdkLongPress = mappedInput.wasScreenLongPress(x,y);
+  const bool screenTap = sdkLongPress ? false : mappedInput.wasScreenTapped(x,y);
+  if (!sdkLongPress && !screenTap) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      if (screen_==Screen::Info) screen_=infoReturnScreen_;
+      else if (screen_==Screen::Character || screen_==Screen::Settings || screen_==Screen::Rules) screen_=Screen::Menu;
+      else shelf::leave(renderer, mappedInput);
+      requestUpdate();
+    }
     return;
   }
-  int x=0,y=0;
-  if (!mappedInput.wasScreenTapped(x,y)) return;
-  // A stationary hold opens contextual help; the tap is never also activated.
-  if (mappedInput.tapWasHeldLong()) {
+  // Support both the SDK's live long-press event and the release-time
+  // duration fallback. A help gesture must never activate the underlying row.
+  if (sdkLongPress || mappedInput.tapWasHeldLong()) {
     int topic=-1;
     switch(screen_) {
       case Screen::Menu: topic=(y>=170&&y<555)?24+(y-170)/55:-1; break;
