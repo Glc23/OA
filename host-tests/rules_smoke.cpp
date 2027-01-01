@@ -136,7 +136,7 @@ int main() {
   assert(effects.movePenalty==12);
   assert(effects.recurringHpDamage==10); // body injury 5 + head injury 5
   assert(effects.actionPenalty==2);
-  assert(effects.noMoveNextTurn && effects.cannotDodge);
+  assert(!effects.noMoveNextTurn && effects.cannotDodge); // this injury blocks dodge, but does not independently skip movement
   nightcity::InjuryState mapped;
   mapped.bodyMask=static_cast<uint16_t>(1u<<(11-2));
   mapped.headMask=static_cast<uint16_t>((1u<<(10-2))|(1u<<(12-2)));
