@@ -48,8 +48,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install PlatformIO
-        run: python -m pip install --upgrade platformio
+      - name: Install PlatformIO and esptool
+        run: python -m pip install --upgrade platformio esptool
       - name: Apply Night City RED native app
         run: python scripts/apply-game.py crossplay
       - name: Verify integration
@@ -62,10 +62,42 @@ jobs:
       - name: Build X4 Pro firmware
         working-directory: crossplay
         run: pio run -e x4pro
-      - name: Upload firmware
+      - name: Assemble complete USB flash image
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD="crossplay/.pio/build/x4pro"
+          for file in bootloader.bin partitions.bin firmware.bin; do
+            test -s "$BUILD/$file" || { echo "Missing required build output: $BUILD/$file" >&2; exit 1; }
+          done
+          BOOT_APP0="$(find "$HOME/.platformio" -type f -name boot_app0.bin -print -quit)"
+          test -n "$BOOT_APP0" && test -s "$BOOT_APP0" || {
+            echo "Could not locate the Arduino boot_app0.bin required by the X4 Pro flash layout." >&2
+            exit 1
+          }
+          echo "Bootloader: $(wc -c < "$BUILD/bootloader.bin") bytes"
+          echo "Partition table: $(wc -c < "$BUILD/partitions.bin") bytes"
+          echo "boot_app0: $(wc -c < "$BOOT_APP0") bytes"
+          echo "Application: $(wc -c < "$BUILD/firmware.bin") bytes"
+          python -m esptool --chip esp32s3 merge_bin \
+            -o "$BUILD/night-city-red-x4pro-full.bin" \
+            0x0000 "$BUILD/bootloader.bin" \
+            0x8000 "$BUILD/partitions.bin" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$BUILD/firmware.bin"
+          test -s "$BUILD/night-city-red-x4pro-full.bin"
+          FULL_SIZE="$(wc -c < "$BUILD/night-city-red-x4pro-full.bin" | tr -d ' ')"
+          test "$FULL_SIZE" -le 16777216 || {
+            echo "Full image exceeds the X4 Pro 16MB flash: $FULL_SIZE bytes" >&2
+            exit 1
+          }
+          sha256sum "$BUILD/night-city-red-x4pro-full.bin" "$BUILD/firmware.bin"
+      - name: Upload install images
         uses: actions/upload-artifact@v4
         with:
-          name: night-city-red-x4pro-firmware
-          path: crossplay/.pio/build/x4pro/firmware.bin
+          name: night-city-red-x4pro-install-images
+          path: |
+            crossplay/.pio/build/x4pro/night-city-red-x4pro-full.bin
+            crossplay/.pio/build/x4pro/firmware.bin
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
