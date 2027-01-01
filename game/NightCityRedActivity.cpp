@@ -722,7 +722,7 @@ void NightCityRedActivity::render(RenderLock&&) {
       {
         std::string recent[2]; int count=0; size_t end=log_.size();
         while(end>0 && count<2) {
-          size_t start=log_.rfind('\\n',end-1);
+          size_t start=log_.rfind('\n',end-1);
           start=(start==std::string::npos)?0:start+1;
           recent[1-count]=log_.substr(start,end-start);
           ++count;
