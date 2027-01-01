@@ -532,10 +532,13 @@ void NightCityRedActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const int w=renderer.getScreenWidth();
   renderer.fillRect(0,0,w,58,true);
-  // Keep the title inside the header and align it to the horizontal centre.
+  // Book-like monochrome masthead: compact type, measured conservative width,
+  // centred in the 480 px viewport instead of relying on display-font metrics.
   const char* appTitle="NIGHT CITY RED";
-  const int titleWidth=14*12;
-  renderer.drawText(toybox::kDisplayFontId,(w-titleWidth)/2,4,appTitle,false);
+  const int headerFont=NOTOSANS_14_FONT_ID;
+  const int titleWidth=14*9;
+  renderer.drawText(headerFont,(w-titleWidth)/2,18,appTitle,false);
+  renderer.fillRect(14,56,w-28,2,true);
   char line[96];
   const int textFont = fontSize_==0 ? toybox::kUiFontId :
                        (fontSize_==2 ? toybox::kDisplayFontId :
@@ -565,19 +568,26 @@ void NightCityRedActivity::render(RenderLock&&) {
   const char* roleNames[]={"SOLO","NETRUNNER","TECH","MEDTECH","FIXER"};
   const char* roleNamesRu[]={"СОЛО","НЕТРАННЕР","ТЕХНИК","МЕДТЕХ","ФИКСЕР"};
   switch(screen_) {
-    case Screen::Menu:
-      drawTextFit(textFont,14,82,language_?"ГЛАВНОЕ МЕНЮ":"CAMPAIGN MENU",true);
-      drawTextFit(textFont,20,170,language_?"1. НОВАЯ ИГРА":"1. NEW GAME",true);
-      drawTextFit(textFont,20,225,language_?"2. ПРОДОЛЖИТЬ":"2. CONTINUE",true);
-      drawTextFit(textFont,20,280,language_?"3. КАРТОЧКА ИГРОКА":"3. PLAYER CARD",true);
-      drawTextFit(textFont,20,335,language_?"4. СОХРАНИТЬ":"4. SAVE GAME",true);
-      drawTextFit(textFont,20,390,language_?"5. ЗАГРУЗИТЬ":"5. LOAD GAME",true);
-      drawTextFit(textFont,20,445,language_?"6. НАСТРОЙКИ":"6. SETTINGS",true);
-      drawTextFit(textFont,20,500,language_?"7. ПРАВИЛА ИГРЫ":"7. GAME RULES",true);
-      for(int i=0;i<7;++i) drawTextFit(textFont,438,170+i*55,"?",true);
-      drawTextFit(textFont,14,590,language_?"Коснитесь пункта или удерживайте для справки.":"Tap an option or hold for help.",true);
-      drawTextFit(textFont,14,625,language_?"BACK: к списку игр":"BACK: return to shelf",true);
+    case Screen::Menu: {
+      // Editorial/rulebook layout: strong masthead, numbered entries and fine rules.
+      drawTextFit(textFont,18,88,language_?"СОДЕРЖАНИЕ":"CONTENTS",true);
+      drawTextFit(textFont,18,120,language_?"Кампании / Ночной город":"Campaign / Night City",true);
+      const char* menuRu[]={"НОВАЯ ИГРА","ПРОДОЛЖИТЬ","КАРТОЧКА ИГРОКА","СОХРАНИТЬ","ЗАГРУЗИТЬ","НАСТРОЙКИ","ПРАВИЛА ИГРЫ"};
+      const char* menuEn[]={"NEW GAME","CONTINUE","PLAYER CARD","SAVE GAME","LOAD GAME","SETTINGS","GAME RULES"};
+      for(int i=0;i<7;++i) {
+        const int y=170+i*55;
+        renderer.fillRect(18,y-9,w-36,1,true);
+        char number[8]; std::snprintf(number,sizeof(number),"%02d",i+1);
+        drawTextFit(textFont,22,y,number,true);
+        drawTextFit(textFont,66,y,language_?menuRu[i]:menuEn[i],true);
+        drawTextFit(textFont,w-38,y,"›",true);
+      }
+      renderer.fillRect(18,555,w-36,1,true);
+      drawTextFit(textFont,18,590,language_?"КОСНИТЕСЬ ПУНКТА ДЛЯ ВЫБОРА":"TAP AN ENTRY TO SELECT",true);
+      drawTextFit(textFont,18,635,language_?"УДЕРЖИВАЙТЕ ДЛЯ СПРАВКИ":"HOLD AN ENTRY FOR HELP",true);
+      drawTextFit(textFont,18,710,language_?"BACK  /  К СПИСКУ ИГР":"BACK  /  RETURN TO SHELF",true);
       break;
+    }
     case Screen::Character:
       drawTextFit(textFont,438,78,"?",true);
       drawTextFit(textFont,14,78,language_?"КАРТОЧКА ИГРОКА":"PLAYER CARD",true);
@@ -686,17 +696,23 @@ void NightCityRedActivity::render(RenderLock&&) {
       drawTextFit(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
       drawTextFit(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
       break;
-    case Screen::Settings:
-      drawTextFit(textFont,14,90,language_?"НАСТРОЙКИ":"SETTINGS",true);
-      drawTextFit(textFont,14,120,language_?"ИЗМЕНЕНИЯ СОХРАНЯЮТСЯ АВТОМАТИЧЕСКИ.":"CHANGES ARE SAVED AUTOMATICALLY.",true);
-      drawTextFit(textFont,20,190,language_?"ЯЗЫК: РУССКИЙ":"LANGUAGE: ENGLISH",true);
-      drawTextFit(textFont,20,250,language_?"НАЖМИТЕ ДЛЯ СМЕНЫ":"TAP TO CHANGE",true);
-      drawTextFit(textFont,20,350,language_?"РАЗМЕР ШРИФТА: ":"FONT SIZE: ",true);
-      drawTextFit(textFont,20,405,fontSize_==0?(language_?"МАЛЕНЬКИЙ":"SMALL"):(fontSize_==1?(language_?"СРЕДНИЙ":"MEDIUM"):(language_?"БОЛЬШОЙ":"LARGE")),true);
-      drawTextFit(textFont,438,190,"?",true);
-      drawTextFit(textFont,438,350,"?",true);
-      drawTextFit(textFont,14,700,language_?"НАЗАД В МЕНЮ":"BACK TO MENU",true);
+    case Screen::Settings: {
+      drawTextFit(textFont,18,88,language_?"НАСТРОЙКИ":"SETTINGS",true);
+      drawTextFit(textFont,18,124,language_?"ПАРАМЕТРЫ ИНТЕРФЕЙСА":"DISPLAY PREFERENCES",true);
+      renderer.fillRect(18,158,w-36,2,true);
+      drawTextFit(textFont,18,190,language_?"01  ЯЗЫК":"01  LANGUAGE",true);
+      drawTextFit(textFont,18,232,language_?"РУССКИЙ":"ENGLISH",true);
+      drawTextFit(textFont,18,272,language_?"КОСНИТЕСЬ, ЧТОБЫ ИЗМЕНИТЬ":"TAP TO CHANGE",true);
+      renderer.fillRect(18,310,w-36,1,true);
+      drawTextFit(textFont,18,348,language_?"02  РАЗМЕР ШРИФТА":"02  FONT SIZE",true);
+      drawTextFit(textFont,18,392,fontSize_==0?(language_?"МАЛЕНЬКИЙ":"SMALL"):(fontSize_==1?(language_?"СРЕДНИЙ":"MEDIUM"):(language_?"БОЛЬШОЙ":"LARGE")),true);
+      drawTextFit(textFont,18,438,language_?"КОСНИТЕСЬ, ЧТОБЫ ИЗМЕНИТЬ":"TAP TO CYCLE SIZE",true);
+      renderer.fillRect(18,482,w-36,1,true);
+      drawTextFit(textFont,18,530,language_?"Изменения сохраняются":"Changes are saved",true);
+      drawTextFit(textFont,18,562,language_?"автоматически на устройстве.":"automatically on this device.",true);
+      drawTextFit(textFont,18,710,language_?"BACK  /  В ГЛАВНОЕ МЕНЮ":"BACK  /  MAIN MENU",true);
       break;
+    }
     case Screen::Rules: {
       drawTextFit(textFont,438,82,"?",true);
       drawTextFit(textFont,14,82,language_?"ПРАВИЛА ИГРЫ":"GAME RULES",true);
