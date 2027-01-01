@@ -134,7 +134,7 @@ int main() {
   effectMask.headMask=static_cast<uint16_t>((1u<<(3-2))|(1u<<(10-2)));
   const auto effects=nightcity::deriveCriticalInjuryEffects(effectMask);
   assert(effects.movePenalty==12);
-  assert(effects.recurringHpDamage==5);
+  assert(effects.recurringHpDamage==10); // body injury 5 + head injury 5
   assert(effects.actionPenalty==2);
   assert(effects.noMoveNextTurn && effects.cannotDodge);
   nightcity::InjuryState mapped;
