@@ -572,25 +572,40 @@ void NightCityRedActivity::render(RenderLock&&) {
       renderer.drawText(textFont,14,570,language_?"КОСНИСЬ, ЧТОБЫ ПРОДОЛЖИТЬ":"TAP TO CONTINUE",true);
       break;
     case Screen::Role:
-      renderer.drawText(textFont,14,88,language_?"ВЫБЕРИТЕ РОЛЬ":"CHOOSE YOUR ROLE",true);
-      renderer.drawText(textFont,20,190,language_?"СОЛО - БОЕЦ [?]":"SOLO - COMBAT [?]",true);
-      renderer.drawText(textFont,20,250,language_?"НЕТРАННЕР [?]":"NETRUNNER [?]",true);
-      renderer.drawText(textFont,20,310,language_?"ТЕХНИК [?]":"TECH [?]",true);
-      renderer.drawText(textFont,20,370,language_?"МЕДТЕХ [?]":"MEDTECH [?]",true);
-      renderer.drawText(textFont,20,430,language_?"ФИКСЕР [?]":"FIXER [?]",true);
+      renderer.drawText(textFont,14,88,language_?"КТО ТЫ В НОЧНОМ ГОРОДЕ?":"WHO ARE YOU IN NIGHT CITY?",true);
+      renderer.drawText(textFont,14,135,language_?"Роль задаёт твою специализацию.":"Your role defines your specialty.",true);
+      renderer.drawText(textFont,20,190,language_?"СОЛО — оружие и тактика [?]":"SOLO — weapons and tactics [?]",true);
+      renderer.drawText(textFont,20,250,language_?"НЕТРАННЕР — цифровые сети [?]":"NETRUNNER — digital networks [?]",true);
+      renderer.drawText(textFont,20,310,language_?"ТЕХНИК — техника и устройства [?]":"TECH — machines and devices [?]",true);
+      renderer.drawText(textFont,20,370,language_?"МЕДТЕХ — медицина и хирургия [?]":"MEDTECH — medicine and surgery [?]",true);
+      renderer.drawText(textFont,20,430,language_?"ФИКСЕР — сделки и связи [?]":"FIXER — deals and contacts [?]",true);
+      renderer.drawText(textFont,14,530,language_?"Сейчас выбор меняет описание истории.":"For now, the choice changes story flavour.",true);
+      renderer.drawText(textFont,14,575,language_?"Боевые навыки персонажа пока общие.":"Character combat skills are shared for now.",true);
       break;
     case Screen::Briefing:
       renderer.drawText(textFont,438,110,"?",true);
-      renderer.drawText(textFont,14,110,language_?"ЗАДАНИЕ":"MISSION BRIEFING",true);
-      renderer.drawText(textFont,14,190,language_?"Верните украденный чип.":"Recover the stolen chip.",true);
-      renderer.drawText(textFont,14,240,language_?"Склад банды «Тигриные когти».":"Warehouse: Tiger Claws.",true);
-      renderer.drawText(textFont,14,350,language_?"ВЫБЕРИТЕ СПОСОБ ДЕЙСТВИЙ":"TAP TO PICK AN APPROACH",true);
+      renderer.drawText(textFont,14,110,language_?"БРИФИНГ: СКЛАД НА УЛИЦЕ 6-Й":"BRIEFING: 6TH STREET WAREHOUSE",true);
+      renderer.drawText(textFont,14,165,language_?"Цель: забрать чип из серверной.":"Objective: retrieve the chip from the server room.",true);
+      renderer.drawText(textFont,14,215,language_?"Склад охраняют люди «Тигриных когтей».":"Tiger Claws gang members guard the warehouse.",true);
+      renderer.drawText(textFont,14,265,language_?"По словам Рэя, груз привезли ночью.":"Ray says the shipment arrived overnight.",true);
+      renderer.drawText(textFont,14,315,language_?"У тебя 120 эдди, винтовка и аптечка.":"You have 120 eddies, a rifle and one medkit.",true);
+      renderer.drawText(textFont,14,365,language_?"Тревога привлечёт подкрепление.":"An alarm could bring reinforcements.",true);
+      renderer.drawText(textFont,14,435,language_?"Можно искать тихий вход, договориться":"You can find a quiet entrance, negotiate,",true);
+      renderer.drawText(textFont,14,475,language_?"или получить код доступа через терминал.":"or obtain an access code at the terminal.",true);
+      renderer.drawText(textFont,14,560,language_?"КОСНИСЬ, ЧТОБЫ ВЫБРАТЬ ПОДХОД":"TAP TO CHOOSE YOUR APPROACH",true);
       break;
     case Screen::Choice:
-      renderer.drawText(textFont,14,100,language_?"ВЫБЕРИТЕ ПОДХОД":"CHOOSE APPROACH",true);
-      renderer.drawText(textFont,14,210,language_?"1. ПРОНИКНУТЬ [?]":"1. SNEAK IN [?]",true);
-      renderer.drawText(textFont,14,280,language_?"2. ПОДКУПИТЬ [?]":"2. BRIBE GUARDS [?]",true);
-      renderer.drawText(textFont,14,350,language_?"3. ВЗЛОМАТЬ [?]":"3. HACK TERMINAL [?]",true);
+      renderer.drawText(textFont,14,100,language_?"КАК ПОПАСТЬ ВНУТРЬ?":"HOW WILL YOU GET INSIDE?",true);
+      renderer.drawText(textFont,438,205,"?",true);
+      renderer.drawText(textFont,14,185,language_?"1. ТИХО: проверка Скрытности":"1. SNEAK: Stealth skill check",true);
+      renderer.drawText(textFont,14,225,language_?"Успех: тайный вход и +40 эдди.":"Success: hidden entrance and +40 eddies.",true);
+      renderer.drawText(textFont,438,295,"?",true);
+      renderer.drawText(textFont,14,275,language_?"2. ПОДКУП: заплатить 30 эдди":"2. BRIBE: pay 30 eddies",true);
+      renderer.drawText(textFont,14,315,language_?"Риск: охрана может поднять тревогу.":"Risk: guards may raise the alarm.",true);
+      renderer.drawText(textFont,438,385,"?",true);
+      renderer.drawText(textFont,14,365,language_?"3. ТЕРМИНАЛ: найти код доступа":"3. TERMINAL: search for an access code",true);
+      renderer.drawText(textFont,14,405,language_?"Улика даст преимущество в бою.":"A clue gives you an edge in combat.",true);
+      renderer.drawText(textFont,14,510,language_?"Выбор необратим для этого контракта.":"This choice is permanent for this contract.",true);
       break;
     case Screen::Combat:
       renderer.drawText(textFont,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
