@@ -3,7 +3,7 @@ name: X4 Pro firmware build
 on:
   workflow_dispatch:
   push:
-    branches: [master, feature/rules-core-integration]
+    branches: [master, feature/rules-core-integration, fix/combat-flow-narrative]
     paths:
       - ".github/workflows/**"
       - "README.md"
