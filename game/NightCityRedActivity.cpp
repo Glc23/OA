@@ -78,7 +78,7 @@ void NightCityRedActivity::choose(int row) {
       } else if (row == 2) {
         screen_=Screen::Character;
       } else if (row == 3) {
-        saveCampaign(); append("Campaign saved.");
+        saveCampaign(); append(language_?"Кампания сохранена.":"Campaign saved.");
         screen_=Screen::Menu;
       } else if (row == 4) {
         if (loadCampaign()) screen_=resumeScreen_;
@@ -162,14 +162,15 @@ void NightCityRedActivity::choose(int row) {
             -nightcity::deriveCriticalInjuryEffects(playerInjuries_).handActionPenalty);
         char detail[112];
         if (!shot.hit) {
-          std::snprintf(detail, sizeof(detail), "Shot: %d vs DV %d - miss.", shot.attackRoll, shot.dv);
+          if(language_) std::snprintf(detail,sizeof(detail),"Выстрел: %d против СЛ %d — промах.",shot.attackRoll,shot.dv);
+          else std::snprintf(detail,sizeof(detail),"Shot: %d vs DV %d - miss.",shot.attackRoll,shot.dv);
           append(detail);
           append(language_ ? "Очередь прошивает металлический стеллаж. Противник пригибается, но остаётся в бою." :
                              "The burst tears through a metal shelf. The guard ducks but stays in the fight.");
         } else {
           enemyHp_ = target.hp; enemyArmor_ = target.armorSp;
-          std::snprintf(detail, sizeof(detail), "Hit: %d; damage %d; enemy SP %d.",
-                        shot.attackRoll, shot.applied.hpDamage, enemyArmor_);
+          if(language_) std::snprintf(detail,sizeof(detail),"Попадание: %d; урон %d; броня врага %d.",shot.attackRoll,shot.applied.hpDamage,enemyArmor_);
+          else std::snprintf(detail,sizeof(detail),"Hit: %d; damage %d; enemy SP %d.",shot.attackRoll,shot.applied.hpDamage,enemyArmor_);
           append(detail);
           append(enemyHp_ <= 0 ? (language_ ? "Охранник падает за ящики. На складе снова слышен только гул вентиляции." :
                                                "The guard drops behind the crates. Only the ventilation hum remains.") :
@@ -179,8 +180,8 @@ void NightCityRedActivity::choose(int row) {
             const auto injury = nightcity::rollAndRecordCriticalInjury(dice_,target,enemyInjuries_,false);
             enemyDeathSavePenalty_=target.deathSavePenalty;
             enemyHp_ = target.hp;
-            std::snprintf(detail, sizeof(detail), "Critical injury: %s (%d).",
-                          nightcity::criticalInjuryName(false, injury.total), injury.total);
+            std::snprintf(detail,sizeof(detail),language_?"Критическая травма: %s (%d).":"Critical injury: %s (%d).",
+                          nightcity::criticalInjuryName(false,injury.total),injury.total);
             append(detail);
           }
         }
@@ -196,7 +197,7 @@ void NightCityRedActivity::choose(int row) {
         }
       } else if (row == 4) {
         if (medkits_ <= 0) { append(language_?"Аптечек больше нет.":"No medkits."); break; }
-        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        if (!combatRound_.playerStandardAction()) { append(language_?"Обычное действие уже потрачено.":"Standard action already used."); break; }
         --medkits_; const int beforeHp=hp_; hp_ += 8; if (hp_ > 30) hp_ = 30;
         char medLine[96]; std::snprintf(medLine,sizeof(medLine),language_?"Ты используешь аптечку: восстановлено %d ПЗ.":"You use the medkit: %d HP restored.",hp_-beforeHp); append(medLine);
         append(language_?"Аптечка не устраняет критические травмы и не заменяет стабилизацию.":"A medkit does not clear critical injuries or replace stabilization.");
@@ -249,10 +250,10 @@ void NightCityRedActivity::choose(int row) {
                 const auto check=nightcity::skillCheck(dice_,playerStats_,playerSkills_,ids[i],dv);
                 if(nightcity::treatCriticalInjury(playerInjuries_,head!=0,roll,med[i],check.total,quick[i])) {
                   if(deathPenaltyInjury && playerDeathSavePenalty_>0) --playerDeathSavePenalty_;
-                  char line[128]; std::snprintf(line,sizeof(line),"Treatment: %s cleared, result %d / DV %d.",
+                  char line[128]; std::snprintf(line,sizeof(line),language_?"Лечение: устранена травма «%s», результат %d / СЛ %d.":"Treatment: %s cleared, result %d / DV %d.",
                     nightcity::criticalInjuryName(head!=0,roll),check.total,dv); append(line); treated=true;
                 } else {
-                  char line[96]; std::snprintf(line,sizeof(line),"Treatment failed: %d / DV %d.",check.total,dv); append(line); treated=true;
+                  char line[96]; std::snprintf(line,sizeof(line),language_?"Лечение не удалось: %d / СЛ %d.":"Treatment failed: %d / DV %d.",check.total,dv); append(line); treated=true;
                 }
               }
             }
@@ -356,8 +357,7 @@ void NightCityRedActivity::enemyTurn() {
     const bool survived=nightcity::deathSave(dice_,playerStats_.body,dying);
     playerDeathSavePenalty_=dying.deathSavePenalty; playerDead_=dying.dead;
     char deathLine[96];
-    std::snprintf(deathLine,sizeof(deathLine),"BODY death save %d: %s, penalty %d.",
-      playerStats_.body,survived?"survived":"failed",playerDeathSavePenalty_);
+    std::snprintf(deathLine,sizeof(deathLine),language_?"Спасбросок ТЕЛО %d: %s, штраф %d.":"BODY death save %d: %s, penalty %d.",playerStats_.body,survived?(language_?"успех":"survived"):(language_?"провал":"failed"),playerDeathSavePenalty_);
     append(deathLine);
   }
   checkCombatEnd();
