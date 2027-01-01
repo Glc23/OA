@@ -45,9 +45,16 @@ void NightCityRedActivity::beginCombat() {
   combatRound_.enemy.moveStat=enemyStats_.move;
   combatRound_.enemy.movementRemaining=enemyStats_.move*2;
   screen_ = Screen::Combat;
-  char line[96];
-  std::snprintf(line, sizeof(line), "Initiative: you %d, enemy %d. %s goes first.",
-                playerInitiative_, enemyInitiative_, playerActsFirst_ ? "You" : "Enemy");
+  append(language_ ? "Ты входишь на склад. Между контейнерами мигают аварийные лампы; впереди — вооружённый охранник." :
+                     "You enter the warehouse. Warning lights pulse between containers; an armed guard blocks the way.");
+  append(alarm_ ? (language_ ? "Поднята тревога: противник уже заметил тебя и готовится открыть огонь." :
+                               "The alarm is active: the guard has spotted you and is preparing to fire.") :
+                  (language_ ? "Пока охранник не уверен, где ты. У тебя есть мгновение занять позицию." :
+                               "The guard has not fully located you. You have a moment to take position."));
+  char line[112];
+  std::snprintf(line, sizeof(line), language_ ? "Инициатива: ты %d, враг %d. %s ходит первым." :
+                                            "Initiative: you %d, enemy %d. %s acts first.",
+                playerInitiative_, enemyInitiative_, playerActsFirst_ ? (language_?"Ты":"You") : (language_?"Враг":"Enemy"));
   append(line);
   if (!playerActsFirst_) enemyTurn();
 }
@@ -146,11 +153,17 @@ void NightCityRedActivity::choose(int row) {
         if (!shot.hit) {
           std::snprintf(detail, sizeof(detail), "Shot: %d vs DV %d - miss.", shot.attackRoll, shot.dv);
           append(detail);
+          append(language_ ? "Очередь прошивает металлический стеллаж. Противник пригибается, но остаётся в бою." :
+                             "The burst tears through a metal shelf. The guard ducks but stays in the fight.");
         } else {
           enemyHp_ = target.hp; enemyArmor_ = target.armorSp;
           std::snprintf(detail, sizeof(detail), "Hit: %d; damage %d; enemy SP %d.",
                         shot.attackRoll, shot.applied.hpDamage, enemyArmor_);
           append(detail);
+          append(enemyHp_ <= 0 ? (language_ ? "Охранник падает за ящики. На складе снова слышен только гул вентиляции." :
+                                               "The guard drops behind the crates. Only the ventilation hum remains.") :
+                                 (language_ ? "Попадание заставляет охранника отшатнуться. Он всё ещё держит оружие." :
+                                               "The hit drives the guard back. He is still holding his weapon."));
           if (shot.damage.critical) {
             const auto injury = nightcity::rollCriticalInjury(dice_);
             nightcity::recordCriticalInjury(target, enemyInjuries_, false, injury.total);
@@ -246,13 +259,23 @@ void NightCityRedActivity::choose(int row) {
 void NightCityRedActivity::checkCombatEnd() {
   if (!playerDead_ && enemyHp_ > 0) return;
   finished_ = enemyHp_ <= 0 && !playerDead_;
-  if (finished_) { eddies_ += 180; rep_++; append("Contract complete: +180 eddies, +1 reputation."); }
-  else append("Contract failed. Try another approach.");
+  if (finished_) {
+    eddies_ += 180; rep_++;
+    append(language_ ? "Охранник обезврежен. Серверная теперь доступна — контракт выполнен." :
+                       "The guard is down. The server room is accessible; contract complete.");
+    append(language_ ? "Рэй должен заплатить. Награда: 180 эдди и 1 репутация." :
+                       "Ray still owes you. Reward: 180 eddies and 1 reputation.");
+  } else {
+    append(language_ ? "Ты больше не можешь продолжать бой. Контракт провален; придётся искать другой путь." :
+                       "You can no longer continue the fight. Contract failed; another approach is needed.");
+  }
   screen_ = Screen::Result;
 }
 void NightCityRedActivity::enemyTurn() {
   if (screen_ != Screen::Combat || combatRound_.phase != nightcity::CombatPhase::EnemyTurn) return;
   combatRound_.enemyMoveMetres(combatRound_.enemy.movementRemaining);
+  append(language_ ? "Охранник перебегает к укрытию и высовывается из-за бетонной опоры." :
+                     "The guard rushes for cover and leans out from a concrete pillar.");
   if (enemyHp_ > 0 && combatRound_.enemyStandardAction()) {
     nightcity::Combatant player;
     player.hp=hp_; player.maxHp=30; player.armorSp=armor_;
@@ -272,11 +295,15 @@ void NightCityRedActivity::enemyTurn() {
       std::snprintf(line,sizeof(line),"Enemy missed: attack %d, defense/DV %d.",
                     incoming.attackRoll,mayDodge?incoming.defenderRoll:incoming.dv);
       append(line);
+      append(language_ ? "Пуля ударяет в стену рядом с тобой. Осколки бетона сыплются на пол." :
+                         "The round strikes the wall beside you. Concrete chips scatter across the floor.");
     } else {
       std::snprintf(line,sizeof(line),
         "Enemy hit: attack %d, damage %d HP, SP %d.",
         incoming.attackRoll,incoming.applied.hpDamage,armor_);
       append(line);
+      append(language_ ? "Выстрел охранника находит цель. Броня смягчает удар, но боль остаётся." :
+                         "The guard's shot finds its mark. Armor softens the impact, but the pain is real.");
     }
     if(incoming.hit && incoming.damage.critical) {
       const auto injury=nightcity::rollCriticalInjury(dice_);
