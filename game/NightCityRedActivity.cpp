@@ -479,9 +479,12 @@ void NightCityRedActivity::loop() {
         if(y>=185&&y<250) topic=5; else if(y<320) topic=6; else if(y<390) topic=7;
         break;
       case Screen::Combat:
-        if(y>=260&&y<302) topic=8; else if(y<344) topic=9; else if(y<386) topic=10;
-        else if(y<428) topic=11; else if(y<470) topic=12; else if(y<512) topic=13;
-        else if(y<554) topic=14; else if(y<596) topic=15; else if(y<638) topic=16;
+        if(y>=500 && y<716 && x>=14 && x<466) {
+          const int col=(x-14)/151;
+          const int gridRow=(y-500)/72;
+          const int action=gridRow*3+col;
+          if(action>=0 && action<9) topic=8+action;
+        }
         break;
       default: topic=-1; break;
     }
@@ -531,15 +534,12 @@ void NightCityRedActivity::loop() {
       else if(y>=320 && y<390) { if(x>405){infoTopic_=7;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(2); }
       break;
     case Screen::Combat:
-      if(y>=260 && y<302) { if(x>405){infoTopic_=8;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(0); }
-      else if(y>=302 && y<344) { if(x>405){infoTopic_=9;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(1); }
-      else if(y>=344 && y<386) { if(x>405){infoTopic_=10;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(2); }
-      else if(y>=386 && y<428) { if(x>405){infoTopic_=11;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(3); }
-      else if(y>=428 && y<470) { if(x>405){infoTopic_=12;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(4); }
-      else if(y>=470 && y<512) { if(x>405){infoTopic_=13;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(5); }
-      else if(y>=512 && y<554) { if(x>405){infoTopic_=14;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(6); }
-      else if(y>=554 && y<596) { if(x>405){infoTopic_=15;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(7); }
-      else if(y>=596 && y<638) { if(x>405){infoTopic_=16;infoReturnScreen_=screen_;screen_=Screen::Info;}else choose(8); }
+      if(y>=500 && y<716 && x>=14 && x<466) {
+        const int col=(x-14)/151;
+        const int gridRow=(y-500)/72;
+        const int action=gridRow*3+col;
+        if(action>=0 && action<9) choose(action);
+      }
       break;
     case Screen::Result: choose(0); break;
     case Screen::Log: choose(0); break;
@@ -701,39 +701,54 @@ void NightCityRedActivity::render(RenderLock&&) {
       drawTextFit(textFont,14,405,language_?"Улика даст преимущество в бою.":"A clue gives you an edge in combat.",true);
       drawTextFit(textFont,14,510,language_?"Выбор необратим для этого контракта.":"This choice is permanent for this contract.",true);
       break;
-    case Screen::Combat:
-      drawTextFit(textFont,14,76,language_?"БОЙ - ВАШ ХОД":"COMBAT - YOUR TURN",true);
-      std::snprintf(line,sizeof(line),language_?"ВЫ %dПЗ  ВРАГ %dПЗ":"YOU %dHP  FOE %dHP",hp_,enemyHp_);
-      drawTextFit(textFont,14,120,line,true);
-      std::snprintf(line,sizeof(line),language_?"РАУНД %d  ТРЕВОГА %s":"ROUND %d  ALARM %s",combatRound_.round,alarm_?"YES":"NO");
-      drawTextFit(textFont,14,162,line,true);
-      std::snprintf(line,sizeof(line),language_?"ХОДЬБА %dм  ДЕЙСТВИЕ %s":"MOVE %dm  ACT %s",combatRound_.player.movementRemaining,combatRound_.player.standardAvailable?(language_?"ЕСТЬ":"READY"):(language_?"ИЗРАСХ.":"USED"));
-      drawTextFit(textFont,14,204,line,true);
-      drawTextFit(textFont,14,260,language_?"1. ДВИЖЕНИЕ [?]":"1. MOVE [?]",true);
-      drawTextFit(textFont,14,302,language_?"2. БЕГ [?]":"2. RUN [?]",true);
-      drawTextFit(textFont,14,344,language_?"3. ОГОНЬ [?]":"3. FIRE RIFLE [?]",true);
-      drawTextFit(textFont,14,386,language_?"4. ТАКТИКА [?]":"4. TACTICS [?]",true);
-      drawTextFit(textFont,14,428,language_?"5. АПТЕЧКА [?]":"5. USE MEDKIT [?]",true);
-      drawTextFit(textFont,14,470,language_?"6. ПЕРЕЗАРЯДКА [?]":"6. RELOAD [?]",true);
-      drawTextFit(textFont,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
-      drawTextFit(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
-      drawTextFit(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
-      // Show the latest two narrative events on the combat screen itself.
+    case Screen::Combat: {
+      drawTextFit(textFont,14,76,language_?"БОЙ — ВАШ ХОД":"COMBAT — YOUR TURN",true);
+      // Player and enemy status are aligned in two equal-width columns.
+      std::snprintf(line,sizeof(line),language_?"ТЫ %dПЗ / %dБР":"YOU %dHP / %dSP",hp_,armor_);
+      drawTextFit(textFont,18,120,line,true);
+      std::snprintf(line,sizeof(line),language_?"ВРАГ %dПЗ / %dБР":"FOE %dHP / %dSP",enemyHp_,enemyArmor_);
+      drawTextFit(textFont,250,120,line,true);
+      std::snprintf(line,sizeof(line),language_?"РАУНД %d":"ROUND %d",combatRound_.round);
+      drawTextFit(textFont,18,160,line,true);
+      drawTextFit(textFont,250,160,alarm_?(language_?"ТРЕВОГА: ДА":"ALARM: YES"):(language_?"ТРЕВОГА: НЕТ":"ALARM: NO"),true);
+      std::snprintf(line,sizeof(line),language_?"ХОДЬБА %dм":"MOVE %dm",combatRound_.player.movementRemaining);
+      drawTextFit(textFont,18,198,line,true);
+      drawTextFit(textFont,250,198,combatRound_.player.standardAvailable?(language_?"ДЕЙСТВИЕ: ЕСТЬ":"ACTION: READY"):(language_?"ДЕЙСТВИЕ: НЕТ":"ACTION: USED"),true);
+
+      // Narrative is placed in the middle and wrapped within its own area.
+      renderer.fillRect(18,232,w-36,1,true);
       {
-        std::string recent[2]; int count=0; size_t end=log_.size();
-        while(end>0 && count<2) {
-          size_t start=log_.rfind('\n',end-1);
+        std::string recent[3]; int count=0; size_t end=log_.size();
+        while(end>0 && count<3) {
+          size_t start=log_.rfind('\\n',end-1);
           start=(start==std::string::npos)?0:start+1;
-          recent[1-count]=log_.substr(start,end-start);
+          recent[2-count]=log_.substr(start,end-start);
           ++count;
           if(start==0) break;
           end=start-1;
         }
-        int y=654;
-        for(int i=2-count;i<2;++i,y+=34)
-          drawTextFit(textFont,14,y,recent[i].c_str(),true);
+        int y=252;
+        for(int i=3-count;i<3 && y<470;++i) {
+          drawTextFit(textFont,22,y,recent[i].c_str(),true);
+          y+=68;
+        }
+      }
+      renderer.fillRect(18,482,w-36,1,true);
+
+      // Nine equally sized action targets: three columns and three rows.
+      const char* actionsRu[]={"ШАГ","БЕГ","ОГОНЬ","ТАКТИКА","АПТЕЧКА","ЗАРЯДКА","КОНЕЦ ХОДА","ЛЕЧЕНИЕ","ЖУРНАЛ"};
+      const char* actionsEn[]={"MOVE","RUN","FIRE","TACTICS","MEDKIT","RELOAD","END TURN","FIRST AID","EVENT LOG"};
+      for(int action=0;action<9;++action) {
+        const int col=action%3, gridRow=action/3;
+        const int x=14+col*151, y=500+gridRow*72;
+        renderer.fillRect(x,y,143,58,true);
+        renderer.fillRect(x+2,y+2,139,54,false);
+        char number[4]; std::snprintf(number,sizeof(number),"%d",action+1);
+        drawTextFit(textFont,x+7,y+10,number,false);
+        drawTextFit(textFont,x+30,y+18,language_?actionsRu[action]:actionsEn[action],false);
       }
       break;
+    }
     case Screen::Settings: {
       drawTextFit(textFont,18,88,language_?"НАСТРОЙКИ":"SETTINGS",true);
       drawTextFit(textFont,18,124,language_?"ПАРАМЕТРЫ ИНТЕРФЕЙСА":"DISPLAY PREFERENCES",true);
