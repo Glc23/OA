@@ -10,6 +10,14 @@ on:
       - "game/**"
       - "host-tests/**"
       - "scripts/**"
+  pull_request:
+    branches: [feature/rules-core-integration]
+    paths:
+      - ".github/workflows/**"
+      - "README.md"
+      - "game/**"
+      - "host-tests/**"
+      - "scripts/**"
 
 permissions:
   contents: read
