@@ -172,11 +172,14 @@ inline RangedAttackResult resolveRangedAttack(Dice& dice, Weapon weapon, Range r
   return result;
 }
 
+inline bool deathSaveSucceeds(int roll,int body,int penalty) {
+  return roll!=10 && roll+penalty<body;
+}
 inline bool deathSave(Dice& dice, int body, Combatant& target) {
   if (target.dead || target.hp>0) return target.hp>0;
   const int roll=dice.d10();
   // The rule is a strict check: modified 1d10 must remain below BODY.
-  const bool survived=roll!=10 && roll+target.deathSavePenalty<body;
+  const bool survived=deathSaveSucceeds(roll,body,target.deathSavePenalty);
   ++target.deathSavePenalty; // every death-save attempt makes the next harder
   if (!survived) target.dead=true;
   return survived;
