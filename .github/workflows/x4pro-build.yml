@@ -2,8 +2,6 @@ name: X4 Pro firmware build
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [master]
   push:
     branches: [master, feature/rules-core-integration]
     paths:
