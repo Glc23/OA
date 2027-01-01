@@ -134,12 +134,16 @@ void NightCityRedActivity::choose(int row) {
         if (metres > 0 && combatRound_.playerMoveMetres(metres)) {
           const auto effects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
           const int recurring=nightcity::applyFootMovementInjuryDamage(hp_,effects,metres);
-          append(recurring>0?"Movement injury: took 5 direct HP damage.":"Move: available movement used.");
+          char moveLine[112];
+          std::snprintf(moveLine,sizeof(moveLine),language_?"Ты проходишь %d м между ящиками и бетонными опорами.":"You move %d m between crates and concrete supports.",metres);
+          append(moveLine);
+          append(recurring>0?(language_?"Травма ноги даёт о себе знать: потеряно 5 ПЗ.":"Your leg injury flares up: lose 5 HP."):(language_?"Ты занял новую позицию. Перемещение на этот ход исчерпано.":"You reach a new position. Movement is spent for this turn."));
         }
-        else append("No movement remaining.");
+        else append(language_?"Ты уже использовал всё доступное перемещение.":"No movement remaining this turn.");
       } else if (row == 1) {
-        if (combatRound_.playerRun()) append("Run: standard action spent, +MOVE x 2 m.");
-        else append("Run requires an available standard action on your turn.");
+        if (combatRound_.playerRun()) {
+          append(language_?"Ты срываешься с места и перебегаешь к следующему укрытию. Обычное действие потрачено; доступно ещё одно перемещение.":"You sprint for the next piece of cover. Your standard action is spent; a second move is available.");
+        } else append(language_?"Для бега нужно сначала начать движение и сохранить обычное действие.":"To run, start moving first and keep your standard action available.");
       } else if (row == 2) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
         if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Cannot shoot: arm or hand is unusable."); break; }
@@ -180,23 +184,32 @@ void NightCityRedActivity::choose(int row) {
         }
         checkCombatEnd();
       } else if (row == 3) {
-        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
-        if (clue_ > 0) { enemyHp_ -= 5; append("Code/clue used: enemy is disoriented."); }
-        else { append("You take cover: tactical action complete."); }
-        checkCombatEnd();
+        if (!combatRound_.playerStandardAction()) { append(language_?"Обычное действие уже потрачено.":"Standard action already used."); break; }
+        if (clue_ > 0) {
+          --clue_;
+          append(language_?"Ты используешь найденный код, чтобы отвлечь охранника и выиграть секунды для манёвра.":"You use the access clue to distract the guard and buy a moment to reposition.");
+        } else {
+          append(language_?"Ты прижимаешься к бетонной опоре. Она закрывает тебя от прямой линии огня, но не делает неуязвимым.":"You take cover behind a concrete pillar. It breaks the direct line of fire, but does not make you invulnerable.");
+        }
       } else if (row == 4) {
         if (medkits_ <= 0) { append("No medkits."); break; }
         if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
-        --medkits_; hp_ += 8; if (hp_ > 30) hp_ = 30; append("Medkit: +8 HP.");
+        --medkits_; const int beforeHp=hp_; hp_ += 8; if (hp_ > 30) hp_ = 30;
+        char medLine[96]; std::snprintf(medLine,sizeof(medLine),language_?"Ты используешь аптечку: восстановлено %d ПЗ.":"You use the medkit: %d HP restored.",hp_-beforeHp); append(medLine);
+        append(language_?"Аптечка не устраняет критические травмы и не заменяет стабилизацию.":"A medkit does not clear critical injuries or replace stabilization.");
       } else if (row == 5) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
         if(injuryEffects.handDisabled) { append("Cannot reload: hand is disabled."); break; }
         if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
-        ammo_ = 8; append("Reloaded: magazine full.");
+        const int loaded=8-ammo_; ammo_ = 8;
+        char reloadLine[96]; std::snprintf(reloadLine,sizeof(reloadLine),language_?"Ты меняешь магазин: добавлено %d патронов.":"You replace the magazine: %d rounds loaded.",loaded); append(reloadLine);
+        append(language_?"Винтовка снова готова к стрельбе.":"Your rifle is ready to fire again.");
       } else if (row == 6) {
+        append(language_?"Ты проверяешь сектор и заканчиваешь ход. Противник получает возможность действовать.":"You check the sector and end your turn. The enemy gets its opportunity to act.");
         finishPlayerTurn();
       } else if (row == 7) {
-        if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
+        if (!combatRound_.playerStandardAction()) { append(language_?"Обычное действие уже потрачено.":"Standard action already used."); break; }
+        append(hp_<=0?(language_?"Ты пытаешься остановить кровотечение и стабилизировать смертельное ранение.":"You try to stop the bleeding and stabilize a mortal wound."):(language_?"Ты осматриваешь ранения и готовишь инструменты для медицинской помощи.":"You examine your injuries and prepare your medical supplies."));
         nightcity::Combatant patient;
         patient.hp=hp_; patient.maxHp=30; patient.armorSp=armor_;
         patient.baseDeathSavePenalty=playerInjuries_.deathSavePenalty;
@@ -249,8 +262,12 @@ void NightCityRedActivity::choose(int row) {
       break;
     }
     case Screen::Result:
-      hp_ = 30; armor_ = 7; ammo_ = 8; enemyHp_ = 18; enemyArmor_ = 7; medkits_ = 1; alarm_ = false; clue_ = 0; turn_++;
-      screen_ = Screen::Intro; break;
+      // A result acknowledgement must never silently create a fresh campaign.
+      // Keep all character/campaign state and return to the front menu.
+      screen_ = Screen::Menu;
+      resumeScreen_ = Screen::Menu;
+      append(language_?"Итог контракта сохранён. Новую миссию можно начать из главного меню.":"Contract result saved. Start a new mission from the main menu.");
+      break;
     case Screen::Log:
       screen_ = Screen::Combat; break;
   }
@@ -700,6 +717,21 @@ void NightCityRedActivity::render(RenderLock&&) {
       drawTextFit(textFont,14,512,language_?"7. КОНЕЦ ХОДА [?]":"7. END TURN [?]",true);
       drawTextFit(textFont,14,554,language_?"8. ЛЕЧЕНИЕ [?]":"8. FIRST AID [?]",true);
       drawTextFit(textFont,14,596,language_?"9. ЖУРНАЛ [?]":"9. EVENT LOG [?]",true);
+      // Show the latest two narrative events on the combat screen itself.
+      {
+        std::string recent[2]; int count=0; size_t end=log_.size();
+        while(end>0 && count<2) {
+          size_t start=log_.rfind('\\n',end-1);
+          start=(start==std::string::npos)?0:start+1;
+          recent[1-count]=log_.substr(start,end-start);
+          ++count;
+          if(start==0) break;
+          end=start-1;
+        }
+        int y=654;
+        for(int i=2-count;i<2;++i,y+=34)
+          drawTextFit(textFont,14,y,recent[i].c_str(),true);
+      }
       break;
     case Screen::Settings: {
       drawTextFit(textFont,18,88,language_?"НАСТРОЙКИ":"SETTINGS",true);
