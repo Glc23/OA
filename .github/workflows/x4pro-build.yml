@@ -1,9 +1,18 @@
 name: X4 Pro firmware build
+# Night City RED combat layout refresh
 
 on:
   workflow_dispatch:
   push:
-    branches: [master, feature/rules-core-integration]
+    branches: [master, feature/rules-core-integration, fix/combat-flow-narrative]
+    paths:
+      - ".github/workflows/**"
+      - "README.md"
+      - "game/**"
+      - "host-tests/**"
+      - "scripts/**"
+  pull_request:
+    branches: [feature/rules-core-integration]
     paths:
       - ".github/workflows/**"
       - "README.md"
