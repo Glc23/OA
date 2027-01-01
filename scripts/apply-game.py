@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+overlay = Path(__file__).parent.parent
 shelf = root / "src/apps_local/Shelf.cpp"
 text = shelf.read_text(encoding="utf-8")
 if '#include "nightcity/NightCityRedActivity.h"' not in text:
@@ -12,6 +13,6 @@ if '{"NIGHT CITY RED", &icon_dungeon_32, &NightCityRedActivity::create}' not in 
 shelf.write_text(text, encoding="utf-8")
 dest = root / "src/apps_local/nightcity"
 dest.mkdir(parents=True, exist_ok=True)
-for name in ("NightCityRedActivity.h", "NightCityRedActivity.cpp"):
-    (dest / name).write_text((Path(__file__).parent.parent / "game" / name).read_text(encoding="utf-8"), encoding="utf-8")
-print("Night City RED overlay applied: activity sources and Games shelf registration present.")
+for name in ("NightCityRedActivity.h", "NightCityRedActivity.cpp", "NightCityRules.h", "NightCityCampaignSave.h"):
+    (dest / name).write_text((overlay / "game" / name).read_text(encoding="utf-8"), encoding="utf-8")
+print("Night City RED overlay applied.")
