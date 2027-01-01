@@ -384,6 +384,7 @@ struct CriticalInjuryEffects {
   int handActionPenalty=0;
   int aimedHeadDamageMultiplier=2;
   int recurringHpDamage=0;
+  bool footMovementDamage=false;
   bool armDisabled=false;
   bool handDisabled=false;
   bool cannotDodge=false;
@@ -400,7 +401,7 @@ inline CriticalInjuryEffects deriveCriticalInjuryEffects(const InjuryState& inju
   if(has(b,4)) e.movePenalty+=2;
   if(has(b,5)||has(b,7)) e.recurringHpDamage+=5;
   if(has(b,6)) e.armDisabled=true;
-  if(has(b,8)) e.movePenalty+=4;
+  if(has(b,8)) { e.movePenalty+=4; e.footMovementDamage=true; }
   if(has(b,9)) e.meleeAttackPenalty+=2;
   if(has(b,10)) e.noActionNextTurn=true;
   if(has(b,11)) e.handActionPenalty=4;
@@ -433,14 +434,17 @@ inline int effectiveMove(int baseMove,int hp,int maxHp,const CriticalInjuryEffec
   return std::max(1,baseMove-e.movePenalty-woundPenalty);
 }
 inline int applyFootMovementInjuryDamage(Combatant& target,const CriticalInjuryEffects& e,int metresMoved) {
-  if(metresMoved<=4||e.recurringHpDamage<=0||target.hp<=0) return 0;
-  const int damage=e.recurringHpDamage;
+  // A broken leg (body critical injury 8) causes 5 direct HP damage only
+  // when the character moves more than 4 m. Other recurring injury effects
+  // must not be mistaken for this specific movement-triggered consequence.
+  if(metresMoved<=4||!e.footMovementDamage||target.hp<=0) return 0;
+  constexpr int damage=5;
   target.hp-=damage;
   return damage;
 }
 inline int applyFootMovementInjuryDamage(int& hp,const CriticalInjuryEffects& e,int metresMoved) {
-  if(metresMoved<=4||e.recurringHpDamage<=0||hp<=0) return 0;
-  const int damage=e.recurringHpDamage;
+  if(metresMoved<=4||!e.footMovementDamage||hp<=0) return 0;
+  constexpr int damage=5;
   hp-=damage;
   return damage;
 }

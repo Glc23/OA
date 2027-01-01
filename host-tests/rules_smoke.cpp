@@ -134,7 +134,8 @@ int main() {
   effectMask.headMask=static_cast<uint16_t>((1u<<(3-2))|(1u<<(10-2)));
   const auto effects=nightcity::deriveCriticalInjuryEffects(effectMask);
   assert(effects.movePenalty==12);
-  assert(effects.recurringHpDamage==10); // body injury 5 + head injury 5
+  assert(effects.recurringHpDamage==10); // independent recurring effects
+  assert(effects.footMovementDamage); // broken leg is a separate movement trigger
   assert(effects.actionPenalty==2);
   assert(!effects.noMoveNextTurn && effects.cannotDodge); // this injury blocks dodge, but does not independently skip movement
   nightcity::InjuryState mapped;
@@ -155,6 +156,20 @@ int main() {
   assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,4)==0);
   assert(nightcity::applyFootMovementInjuryDamage(movingWounded,effects,5)==5);
   assert(movingWounded.hp==15);
+  nightcity::InjuryState headOnly;
+  headOnly.headMask=static_cast<uint16_t>((1u<<(10-2))|(1u<<(12-2)));
+  const auto headEffects=nightcity::deriveCriticalInjuryEffects(headOnly);
+  nightcity::Combatant headWounded; headWounded.hp=20;
+  assert(headEffects.recurringHpDamage==5 && !headEffects.footMovementDamage);
+  assert(nightcity::applyFootMovementInjuryDamage(headWounded,headEffects,6)==0);
+  assert(headWounded.hp==20);
+  nightcity::InjuryState legOnly;
+  legOnly.bodyMask=static_cast<uint16_t>(1u<<(8-2));
+  const auto legEffects=nightcity::deriveCriticalInjuryEffects(legOnly);
+  assert(legEffects.footMovementDamage && legEffects.movePenalty==4);
+  assert(nightcity::applyFootMovementInjuryDamage(headWounded,legEffects,4)==0);
+  assert(nightcity::applyFootMovementInjuryDamage(headWounded,legEffects,5)==5);
+  assert(headWounded.hp==15);
 
   // Next-turn restrictions are persisted in NCR6 while legacy saves default them off.
   nightcity::CampaignSave restrictionSave;
