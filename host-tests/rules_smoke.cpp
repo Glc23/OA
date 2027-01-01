@@ -74,6 +74,15 @@ int main() {
   assert(std::string(nightcity::criticalInjuryName(true,3))=="Травма мозга");
   assert(nightcity::criticalInjuryRaisesDeathSavePenalty(true,9));
   assert(!nightcity::criticalInjuryRaisesDeathSavePenalty(false,9));
+  // Duplicate critical injuries are rerolled; the stored injury set stays unique.
+  nightcity::InjuryState duplicateState;
+  nightcity::Combatant duplicateTarget;
+  duplicateState.bodyMask=static_cast<uint16_t>(1u<<(7-2));
+  nightcity::Dice duplicateDice{0x778899u};
+  const auto uniqueInjury=nightcity::rollAndRecordCriticalInjury(duplicateDice,duplicateTarget,duplicateState,false);
+  assert(uniqueInjury.total>=2 && uniqueInjury.total<=12);
+  assert((duplicateState.bodyMask&(1u<<(uniqueInjury.total-2)))!=0);
+  assert(uniqueInjury.total!=7);
 
   nightcity::Combatant dying;
   dying.hp=0; dying.armorSp=7;
@@ -128,6 +137,13 @@ int main() {
   assert(effects.recurringHpDamage==5);
   assert(effects.actionPenalty==2);
   assert(effects.noMoveNextTurn && effects.cannotDodge);
+  nightcity::InjuryState mapped;
+  mapped.bodyMask=static_cast<uint16_t>(1u<<(11-2));
+  mapped.headMask=static_cast<uint16_t>((1u<<(10-2))|(1u<<(12-2)));
+  const auto mappedEffects=nightcity::deriveCriticalInjuryEffects(mapped);
+  assert(mappedEffects.handActionPenalty==4 && !mappedEffects.handDisabled);
+  assert(mappedEffects.recurringHpDamage==10 && !mappedEffects.noMoveNextTurn);
+  assert(mappedEffects.hearingPerceptionPenalty==4);
   assert(nightcity::effectiveMove(6,30,30,effects)==1);
   assert(nightcity::effectiveActionPenalty(19,40,effects)==4); // serious wound + brain injury
   assert(nightcity::effectiveActionPenalty(0,40,effects)==6); // mortal wound + brain injury

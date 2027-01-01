@@ -142,7 +142,7 @@ void NightCityRedActivity::choose(int row) {
         else append("Run requires an available standard action on your turn.");
       } else if (row == 2) {
         const auto injuryEffects=nightcity::deriveCriticalInjuryEffects(playerInjuries_);
-        if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Cannot shoot: arm or hand injury."); break; }
+        if(injuryEffects.armDisabled || injuryEffects.handDisabled) { append("Cannot shoot: arm or hand is unusable."); break; }
         if (ammo_ <= 0) { append("Out of ammo: reload."); break; }
         if (!combatRound_.playerStandardAction()) { append("Standard action already used."); break; }
         --ammo_;
@@ -152,7 +152,8 @@ void NightCityRedActivity::choose(int row) {
             dice_, nightcity::Weapon::AssaultRifle, nightcity::Range::R13_25,
             playerStats_.ref, nightcity::skillRank(playerSkills_,nightcity::SkillId::ShoulderArms), target, enemyStats_.ref, enemyStats_.dex, nightcity::skillRank(enemySkills_,nightcity::SkillId::Evasion), false,
             -nightcity::effectiveActionPenalty(hp_,30,nightcity::deriveCriticalInjuryEffects(playerInjuries_))
-            -nightcity::deriveCriticalInjuryEffects(playerInjuries_).rangedVisionPenalty);
+            -nightcity::deriveCriticalInjuryEffects(playerInjuries_).rangedVisionPenalty
+            -nightcity::deriveCriticalInjuryEffects(playerInjuries_).handActionPenalty);
         char detail[112];
         if (!shot.hit) {
           std::snprintf(detail, sizeof(detail), "Shot: %d vs DV %d - miss.", shot.attackRoll, shot.dv);
@@ -168,9 +169,8 @@ void NightCityRedActivity::choose(int row) {
                                                "The guard drops behind the crates. Only the ventilation hum remains.") :
                                  (language_ ? "Попадание заставляет охранника отшатнуться. Он всё ещё держит оружие." :
                                                "The hit drives the guard back. He is still holding his weapon."));
-          if (shot.damage.critical) {
-            const auto injury = nightcity::rollCriticalInjury(dice_);
-            nightcity::recordCriticalInjury(target, enemyInjuries_, false, injury.total);
+          if (shot.damage.critical || shot.applied.criticalInjuryRequired) {
+            const auto injury = nightcity::rollAndRecordCriticalInjury(dice_,target,enemyInjuries_,false);
             enemyDeathSavePenalty_=target.deathSavePenalty;
             enemyHp_ = target.hp;
             std::snprintf(detail, sizeof(detail), "Critical injury: %s (%d).",
@@ -309,9 +309,8 @@ void NightCityRedActivity::enemyTurn() {
       append(language_ ? "Выстрел охранника находит цель. Броня смягчает удар, но боль остаётся." :
                          "The guard's shot finds its mark. Armor softens the impact, but the pain is real.");
     }
-    if(incoming.hit && incoming.damage.critical) {
-      const auto injury=nightcity::rollCriticalInjury(dice_);
-      nightcity::recordCriticalInjury(player,playerInjuries_,false,injury.total);
+    if(incoming.hit && (incoming.damage.critical || incoming.applied.criticalInjuryRequired)) {
+      const auto injury=nightcity::rollAndRecordCriticalInjury(dice_,player,playerInjuries_,false);
       // These restrictions apply on the turn immediately following the injury,
       // not again on every later turn merely because the injury remains.
       if(injury.total==10) pendingNoActionNextTurn_=true;
