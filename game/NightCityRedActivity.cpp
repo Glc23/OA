@@ -187,7 +187,8 @@ void NightCityRedActivity::choose(int row) {
         if (!combatRound_.playerStandardAction()) { append(language_?"Обычное действие уже потрачено.":"Standard action already used."); break; }
         if (clue_ > 0) {
           --clue_;
-          append(language_?"Ты используешь найденный код, чтобы отвлечь охранника и выиграть секунды для манёвра.":"You use the access clue to distract the guard and buy a moment to reposition.");
+          combatRound_.enemy.standardAvailable=false;
+          append(language_?"Ты используешь найденный код, чтобы отвлечь охранника. Он теряет возможность прицельно атаковать в этом ходу.":"You use the access clue to distract the guard. He loses his standard action this turn.");
         } else {
           append(language_?"Ты прижимаешься к бетонной опоре. Она закрывает тебя от прямой линии огня, но не делает неуязвимым.":"You take cover behind a concrete pillar. It breaks the direct line of fire, but does not make you invulnerable.");
         }
