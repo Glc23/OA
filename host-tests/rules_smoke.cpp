@@ -142,7 +142,7 @@ int main() {
   mapped.headMask=static_cast<uint16_t>((1u<<(10-2))|(1u<<(12-2)));
   const auto mappedEffects=nightcity::deriveCriticalInjuryEffects(mapped);
   assert(mappedEffects.handActionPenalty==4 && !mappedEffects.handDisabled);
-  assert(mappedEffects.recurringHpDamage==10 && !mappedEffects.noMoveNextTurn);
+  assert(mappedEffects.recurringHpDamage==5 && !mappedEffects.noMoveNextTurn); // head injuries share one recurring-damage effect
   assert(mappedEffects.hearingPerceptionPenalty==4);
   assert(nightcity::effectiveMove(6,30,30,effects)==1);
   assert(nightcity::effectiveActionPenalty(19,40,effects)==4); // serious wound + brain injury
